@@ -33,7 +33,24 @@ const PAGE_NAME = /^[A-Z][A-Za-z0-9]*$/;
 const GROUP_NAME = /^[A-Z][A-Za-z0-9]*$/;
 const ELEMENT_NAME = /^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/;
 
-export function definePage<T extends PageTree>(name: string, tree: T): T {
+/** True only for `any`. */
+type IsAny<T> = 0 extends 1 & T ? true : false;
+
+/**
+ * Compile-time guard: maps the tree to itself, except that an element whose parameter list is
+ * `any` becomes an error message type, so passing such a tree to definePage fails to compile and
+ * names the element. Catches `any` however it got there (a cast, a hand-built element, a future
+ * factory change), not just the inference case the factory overloads prevent.
+ */
+export type CheckedTree<T> = {
+  [K in keyof T]: T[K] extends UIElement<infer P>
+    ? IsAny<P> extends true
+      ? `Element ${K & string} has untyped (any) parameters: declare them, e.g. clickable<[id: string]>()`
+      : T[K]
+    : CheckedTree<T[K]>;
+};
+
+export function definePage<T extends PageTree>(name: string, tree: T & CheckedTree<T>): T {
   if (!PAGE_NAME.test(name)) throw new Error(`definePage: page name "${name}" must be PascalCase.`);
   const elements: UIElement<any>[] = [];
   bind(tree, name, [], elements);

@@ -133,15 +133,60 @@ export class ListableElement<P extends readonly Param[] = []> extends UIElement<
   }
 }
 
-// ── Factories: what page definitions call. A type argument declares parameters:
-//    ADD_TO_CART: clickable<[slug: string]>()   ->  locator template uses {0}
-export const clickable = <P extends readonly Param[] = []>(): ClickableElement<NoInfer<P>> => new ClickableElement<P>();
-export const typeable = <P extends readonly Param[] = []>(): TypeableElement<NoInfer<P>> => new TypeableElement<P>();
-export const readOnly = <P extends readonly Param[] = []>(): ReadOnlyElement<NoInfer<P>> => new ReadOnlyElement<P>();
-export const checkable = <P extends readonly Param[] = []>(): CheckableElement<NoInfer<P>> => new CheckableElement<P>();
-export const selectable = <P extends readonly Param[] = []>(): SelectableElement<NoInfer<P>> => new SelectableElement<P>();
-export const dropdown = <P extends readonly Param[] = []>(): DropdownElement<NoInfer<P>> => new DropdownElement<P>();
-export const listable = <P extends readonly Param[] = []>(): ListableElement<NoInfer<P>> => new ListableElement<P>();
-// NoInfer on the return type matters: without it, a bare `clickable()` inside definePage's object
-// literal infers P from the contextual type (UIElement<any>) as `any`, which silently disables the
-// parameter checks. With it, P falls back to its default `[]` (tests/types/element-api.typecheck.ts).
+// ── Factories: what page definitions call.
+//
+//   LOGIN_BUTTON: clickable()                 no parameters
+//   ADD_TO_CART: clickable<[slug: string]>()   one parameter: the locator template uses {0}
+//
+// Each factory is overloaded so the compiler can never quietly lose an element's parameter types.
+// The bare call resolves to the first, NON-generic signature: there is no type parameter for
+// TypeScript to infer from context (an earlier generic version inferred `any` from definePage's
+// object literal, which disabled every parameter check without an error). The second signature
+// applies only when parameters are written explicitly, and requires at least one. definePage()
+// additionally rejects any element whose parameters are `any`. tests/types/element-api.typecheck.ts
+// pins all of this.
+
+/** One or more locator parameters. */
+export type Params = readonly [Param, ...Param[]];
+
+export function clickable(): ClickableElement<[]>;
+export function clickable<P extends Params>(): ClickableElement<P>;
+export function clickable(): ClickableElement<readonly Param[]> {
+  return new ClickableElement();
+}
+
+export function typeable(): TypeableElement<[]>;
+export function typeable<P extends Params>(): TypeableElement<P>;
+export function typeable(): TypeableElement<readonly Param[]> {
+  return new TypeableElement();
+}
+
+export function readOnly(): ReadOnlyElement<[]>;
+export function readOnly<P extends Params>(): ReadOnlyElement<P>;
+export function readOnly(): ReadOnlyElement<readonly Param[]> {
+  return new ReadOnlyElement();
+}
+
+export function checkable(): CheckableElement<[]>;
+export function checkable<P extends Params>(): CheckableElement<P>;
+export function checkable(): CheckableElement<readonly Param[]> {
+  return new CheckableElement();
+}
+
+export function selectable(): SelectableElement<[]>;
+export function selectable<P extends Params>(): SelectableElement<P>;
+export function selectable(): SelectableElement<readonly Param[]> {
+  return new SelectableElement();
+}
+
+export function dropdown(): DropdownElement<[]>;
+export function dropdown<P extends Params>(): DropdownElement<P>;
+export function dropdown(): DropdownElement<readonly Param[]> {
+  return new DropdownElement();
+}
+
+export function listable(): ListableElement<[]>;
+export function listable<P extends Params>(): ListableElement<P>;
+export function listable(): ListableElement<readonly Param[]> {
+  return new ListableElement();
+}

@@ -4,6 +4,8 @@
  * "Unused '@ts-expect-error' directive" and the check fails. That is how this file proves the
  * capability rules hold.
  */
+import { ClickableElement, clickable } from '../../core/elements/capabilities';
+import { definePage } from '../../core/elements/definePage';
 import { SauceLoginPage } from '../../pages/elements/saucedemo/SauceLoginPage';
 import { SauceProductsPage } from '../../pages/elements/saucedemo/SauceProductsPage';
 
@@ -43,3 +45,20 @@ LoginForm.Buttons.LOGIN_BUTTON.with('x');
 
 // @ts-expect-error elements are declared, not invented: a typo is a compile error
 LoginForm.Buttons.LOGIN_BTN.click();
+
+// ── The inference hole stays closed ───────────────────────────────────────────────────────
+// A bare factory inside definePage must keep `[]` parameters (an earlier version inferred `any`
+// here, which made every check below pass silently).
+const Probe = definePage('ProbePage', { Group: { PLAIN: clickable(), ONE: clickable<[id: string]>() } });
+Probe.Group.PLAIN.click();
+Probe.Group.ONE.with('x').click();
+// @ts-expect-error bare element: no arguments
+Probe.Group.PLAIN.with('x');
+// @ts-expect-error parameterized element: actions refused until .with()
+Probe.Group.ONE.click();
+
+// @ts-expect-error parameterized factories need at least one declared parameter
+clickable<[]>();
+
+// @ts-expect-error definePage rejects an element whose parameters are `any`, however it was made
+definePage('AnyPage', { Group: { LOOSE: new ClickableElement<any>() } });
