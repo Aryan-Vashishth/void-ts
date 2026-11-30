@@ -1,5 +1,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { debug } from '@void.01/advanced-logger';
+import { LocatorRegistryError } from '../errors';
 import type { ElementRole } from '../elements/roles';
 import type { UIElement } from '../elements/UIElement';
 import { formatTemplate } from './strategy';
@@ -31,32 +33,48 @@ export class LocatorRegistry {
 
   /** The locator value for an element's role, with `{n}` placeholders filled from its args. */
   value(element: UIElement<any>, role: ElementRole = element.primaryRole): string {
-    if (!element.page) throw new Error('element is not declared inside definePage()');
+    if (!element.page) throw new LocatorRegistryError(`${element.key}: element is not declared inside definePage()`);
     const fullKey = `${element.key}.${role}`;
     const node = [...element.path.split('.'), role].reduce<string | Tree | undefined>(
       (n, part) => (n && typeof n === 'object' ? n[part] : undefined),
       this.load(element.page)[element.page]
     );
     if (typeof node !== 'string') {
-      throw new Error(`No locator for ${fullKey} in ${this.rel(element.page)}. Run: npm run locators -- --sync ${element.page}`);
+      throw new LocatorRegistryError(`No locator for ${fullKey} in ${this.rel(element.page)}. Run: npm run locators -- --sync ${element.page}`);
     }
     if (!node.trim()) {
-      throw new Error(`Locator ${fullKey} is empty: fill ${element.path}.${role}= in ${this.rel(element.page, 'properties')}, then npm run locators.`);
+      throw new LocatorRegistryError(
+        `Locator ${fullKey} is empty: fill ${element.path}.${role}= in ${this.rel(element.page, 'properties')}, then npm run locators.`
+      );
     }
     return formatTemplate(node, element.args, fullKey);
   }
 
+  /** Reads and caches a page's locators.json. Malformed JSON fails loudly, naming the file. */
   private load(page: string): Tree {
-    let tree = this.cache.get(page);
-    if (!tree) {
-      const file = locatorFiles(page, this.dir).json;
-      if (!fs.existsSync(file)) {
-        throw new Error(`${this.rel(page)} does not exist. Run: npm run locators -- --sync ${page}`);
-      }
-      tree = JSON.parse(fs.readFileSync(file, 'utf8')) as Tree;
-      this.cache.set(page, tree);
+    const cached = this.cache.get(page);
+    if (cached) return cached;
+
+    const file = locatorFiles(page, this.dir).json;
+    if (!fs.existsSync(file)) {
+      throw new LocatorRegistryError(`${this.rel(page)} does not exist. Run: npm run locators -- --sync ${page}`);
     }
+    const tree = this.parse(page, fs.readFileSync(file, 'utf8'));
+    this.cache.set(page, tree);
+    debug.log(`[locators] loaded ${this.rel(page)}`, { page });
     return tree;
+  }
+
+  private parse(page: string, text: string): Tree {
+    try {
+      return JSON.parse(text) as Tree;
+    } catch (err) {
+      // Never cached: the next call re-reads, so a fixed file is picked up without a restart.
+      throw new LocatorRegistryError(
+        `${this.rel(page)} is not valid JSON (${(err as Error).message}). It is generated: run npm run locators to rewrite it.`,
+        { cause: err }
+      );
+    }
   }
 
   private rel(page: string, kind: 'json' | 'properties' = 'json'): string {

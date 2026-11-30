@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { LocatorSyntaxError, LocatorTemplateError } from '../errors';
 
 /**
  * Locator values as written in locators.properties, and how they become Playwright locators.
@@ -43,7 +44,7 @@ const TEXT_STRATEGIES: Record<string, LocatorStrategy> = {
 
 export function parseLocator(raw: string): LocatorStep[] {
   const value = raw.trim();
-  if (!value) throw new Error('empty locator value');
+  if (!value) throw new LocatorSyntaxError('empty locator value');
   return value.split(/\s+>>\s+/).map(parseStep);
 }
 
@@ -53,7 +54,7 @@ function parseStep(step: string): LocatorStep {
     const name = role[2] === undefined ? undefined : parseText(role[2]);
     return { strategy: 'ROLE', value: role[1], match: name?.match, exact: name?.exact };
   }
-  if (step.startsWith('role=')) throw new Error(`bad role locator "${step}": use role=<role> name="<accessible name>"`);
+  if (step.startsWith('role=')) throw new LocatorSyntaxError(`bad role locator "${step}": use role=<role> name="<accessible name>"`);
   for (const [prefix, strategy] of Object.entries(TEXT_STRATEGIES)) {
     if (step.startsWith(prefix)) {
       const t = parseText(step.slice(prefix.length));
@@ -68,7 +69,7 @@ function parseStep(step: string): LocatorStep {
   // selector. Falling through to CSS would pass --check and fail only at runtime with a
   // selector error that hides the typo (void's I7 audit: `class=foo` silently became CSS).
   const prefix = /^([a-z][\w-]*)=/i.exec(step);
-  if (prefix) throw new Error(`unknown locator prefix "${prefix[1]}=" in "${step}": use one of ${KNOWN_PREFIXES.join(', ')}`);
+  if (prefix) throw new LocatorSyntaxError(`unknown locator prefix "${prefix[1]}=" in "${step}": use one of ${KNOWN_PREFIXES.join(', ')}`);
   return { strategy: 'CSS', value: step };
 }
 
@@ -124,11 +125,11 @@ export function formatTemplate(template: string, args: readonly (string | number
   const out = template.replace(/\{(\d+)\}/g, (_, i) => {
     const n = Number(i);
     used.add(n);
-    if (n >= args.length) throw new Error(`${key}: locator uses {${n}} but only ${args.length} argument(s) were given (use .with(...)).`);
+    if (n >= args.length) throw new LocatorTemplateError(`${key}: locator uses {${n}} but only ${args.length} argument(s) were given (use .with(...)).`);
     return String(args[n]);
   });
   if (args.length > used.size) {
-    throw new Error(`${key}: ${args.length} argument(s) given but the locator has ${used.size} placeholder(s).`);
+    throw new LocatorTemplateError(`${key}: ${args.length} argument(s) given but the locator has ${used.size} placeholder(s).`);
   }
   return out;
 }
