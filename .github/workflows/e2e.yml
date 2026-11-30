@@ -57,6 +57,9 @@ jobs:
       # tests/types/) and a locator registry that matches the page definitions.
       - run: npm run typecheck
       - run: npm run locators -- --check
+      # Framework unit tests need no browser and no env file (QA_OFFLINE), so they run before
+      # either exists: a framework regression fails here, not halfway through the app suite.
+      - run: npm run test:unit
       - run: npx playwright install --with-deps chromium
 
       # Values reach the shell through env, never through ${{ }} inside `run:`, which would paste

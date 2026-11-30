@@ -8,19 +8,29 @@ import { CREDENTIAL_ROLES, ADHOC_SLOTS, personaStatus } from './scripts/personas
 // to print once, in the main process. Printed before loadEnv() so the source is visible even
 // if that call throws (a missing env/.env.<TEST_ENV> file).
 const isMainProcess = process.env.TEST_WORKER_INDEX === undefined;
+
+// Offline: framework unit tests only (`npm run test:unit` sets QA_OFFLINE=1). They need no app,
+// so they must not need an env file either: a fresh clone can run them before any setup. Only
+// the unit project registers, so nothing can reach an app with an unloaded env.
+const OFFLINE = process.env.QA_OFFLINE === '1';
+
 if (isMainProcess) {
-  const sourceText =
-    TEST_ENV_SOURCE === 'shell' ? 'from shell' : TEST_ENV_SOURCE === 'file' ? 'from env/settings.env' : 'default';
-  info.log(`[env] TEST_ENV=${TEST_ENV} (${sourceText})`);
-  if (TEST_ENV_CONFLICT) {
-    warn.log(`[env] shell TEST_ENV=${TEST_ENV} is overriding env/settings.env (${TEST_ENV_CONFLICT}). Using ${TEST_ENV}.`);
+  if (OFFLINE) {
+    info.log('[env] offline (QA_OFFLINE=1): unit project only, no env file loaded');
+  } else {
+    const sourceText =
+      TEST_ENV_SOURCE === 'shell' ? 'from shell' : TEST_ENV_SOURCE === 'file' ? 'from env/settings.env' : 'default';
+    info.log(`[env] TEST_ENV=${TEST_ENV} (${sourceText})`);
+    if (TEST_ENV_CONFLICT) {
+      warn.log(`[env] shell TEST_ENV=${TEST_ENV} is overriding env/settings.env (${TEST_ENV_CONFLICT}). Using ${TEST_ENV}.`);
+    }
   }
 }
 
-loadEnv();
+if (!OFFLINE) loadEnv();
 
 const BASE_URL = process.env.BASE_URL;
-if (!BASE_URL) {
+if (!OFFLINE && !BASE_URL) {
   throw new Error(
     `BASE_URL is not set in env/.env.${TEST_ENV}. Copy env/env.${TEST_ENV}.example there and fill it in (see references/setup.md).`
   );
@@ -29,9 +39,11 @@ if (!BASE_URL) {
 // Which personas have what they need to run: a credential pair from env, or (ad-hoc slots)
 // a saved session file. Only those register as projects.
 const AUTH_DIR = path.join(__dirname, 'playwright', '.auth', TEST_ENV);
-const { registered: registeredPersonas, skipped: skippedPersonas } = personaStatus(AUTH_DIR);
+const { registered: registeredPersonas, skipped: skippedPersonas } = OFFLINE
+  ? { registered: [] as string[], skipped: [] as Array<{ name: string; reason: string }> }
+  : personaStatus(AUTH_DIR);
 
-if (isMainProcess) {
+if (isMainProcess && !OFFLINE) {
   info.log(`[personas] Registered: ${registeredPersonas.length ? registeredPersonas.join(', ') : '(none)'}`);
   if (skippedPersonas.length) {
     info.log(`[personas] Skipped: ${skippedPersonas.map((p) => `${p.name} (${p.reason})`).join('; ')}`);
@@ -177,7 +189,7 @@ export default defineConfig({
     // Framework examples against public demo apps (tests/examples/): no persona, no saved
     // session. Opt-in (QA_EXAMPLES=1, or `npm run test:examples`) so an ordinary run or CI never
     // reaches a third-party site. Delete with the examples.
-    ...(process.env.QA_EXAMPLES === '1'
+    ...(process.env.QA_EXAMPLES === '1' && !OFFLINE
       ? [
           {
             name: 'examples',
