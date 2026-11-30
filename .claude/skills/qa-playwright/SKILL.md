@@ -57,6 +57,26 @@ If any of that is missing, stop and point at `references/setup.md`. Do not impro
 environment: a half-configured run produces failures that look like bugs and burns the
 team's trust in the whole approach.
 
+## Engineering rules
+
+The platform must stay clean and readable for years, tests included. Before changing anything
+under `core/`, `pages/`, `utils/`, `fixtures/`, `scripts/` or `tests/unit/`, read
+`references/engineering-rules.md` (the rules) and `references/framework-architecture.md` (where
+things live). The ones broken most often:
+
+- **Strict OOP.** Behaviour that varies by kind is a method on a class, chosen by
+  polymorphism: never a `switch`/`if` chain on a kind or type string. A new action, query or
+  locator strategy is a new class; the runtime does not change. Elements describe, actions
+  execute; no execution policy on a capability.
+- **Nothing hardcoded.** Env data through `requireEnv`, locators only in registries or page
+  objects, no app-specific selector or wait in framework code, named constants for tunables.
+- **Logging at every level** through `@void.01/advanced-logger` with the category that names the
+  act (`info.checkbox`, `error.failed`, ...): debug for mechanics, info for what the user did,
+  warn for degraded, error naming the failed step. Never `console.*`.
+- **Unit tests** for every framework change, offline (`npm run test:unit`).
+- **Decisions are recorded** in `docs/decisions/` (ADR) in the same change, and this skill and
+  `ARCHITECTURE.md` are updated when layout, layers or rules change.
+
 ---
 
 ## Workflow
@@ -477,7 +497,15 @@ before pushing.
    data, and which env each run used. A record without a `commit` field can't be checked
    mechanically: state the head you ran on.
 
-Report the four answers to the engineer before the PR goes up.
+5. **Framework changes meet the engineering rules.** When the PR touches `core/`, `pages/`,
+   `utils/`, `fixtures/` or `scripts/`: `npm run typecheck`, `npm run locators -- --check` and
+   `npm run test:unit` pass (the architecture rules run there); new behaviour has unit tests;
+   no new `switch` on a kind; a decision that shapes the code has an ADR in
+   `docs/decisions/` with its index row; `ARCHITECTURE.md` and the skill's
+   `framework-architecture.md` match the new layout. Checklist:
+   `references/engineering-rules.md`, "Every change".
+
+Report the five answers to the engineer before the PR goes up.
 
 ### 11. Re-test in the same session after a fix
 
@@ -536,6 +564,12 @@ from the team's shared secret store. Never in the repo, never in chat.
   for the data sections, and in full at step 6.
 - `references/pre-pr-self-review.md`: how to check the three judgement items in step 10.
   Read at step 10, before every PR.
+- `references/engineering-rules.md`: strict OOP, boundaries, readability, nothing hardcoded,
+  errors, logging levels, tests, packages. Read before any framework change and at step 10.
+- `references/framework-architecture.md`: the layer map, how a step runs, and where each new
+  thing goes. Read before adding a file under `core/`.
+- `docs/decisions/`: the architecture decision records (why the code is shaped as it is). Read
+  the one a rule cites before arguing with the rule; add one for a new decision.
 - `references/playwright-capabilities.md`: full option set and the three run profiles. Read
   when someone asks to change how runs behave.
 - `references/acceptance-criteria-template.md`: the format product writes AC in. Point at it

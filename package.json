@@ -3,6 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "description": "App-agnostic Playwright end-to-end framework with an LLM-driven (Claude Code) ticket-to-test workflow.",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "cross-env QA_PROFILE=standard playwright test",
     "test:watch": "cross-env QA_PROFILE=watch playwright test --ui",

@@ -46,6 +46,10 @@ Rules enforced during resolution:
 
 `playwright.config.ts` fails fast with a specific message if `BASE_URL` is missing.
 
+**Offline runs.** `npm run test:unit` sets `QA_OFFLINE=1`: the config then loads no env file,
+registers no persona, setup or examples project, and runs only the `unit` project, so the
+framework's unit tests run on a fresh clone and first in CI (`docs/decisions/0010`).
+
 **Log-once guard.** Playwright re-evaluates the config in every worker, so bootstrap log lines
 (`[env]`, `[personas]`, `[otp]`) print only in the main process
 (`TEST_WORKER_INDEX === undefined`). The logic itself runs everywhere.
@@ -140,8 +144,10 @@ spec -> fixture (pageFixtures.ts) -> XxxPage extends BasePage -> this.ui: Playwr
   may `expect` only their own landmark after an action.
 
 **`core/runtime/PlaywrightHelper.ts`** is the single gateway for user-style actions: `click`,
-`fill`, `typeSequentially`, `press`, `openDropdown`, `selectOption`, `selectNativeOption`,
-`scrollIntoView`, `hover`, `navigate`, and a few more. Every action:
+`fill`, `clear`, `setChecked`, `typeSequentially`, `press`, `openDropdown`, `selectOption`,
+`selectNativeOption`, `scrollIntoView`, `hover`, `navigate`, and a few more. It lives in
+`core/runtime/` because both page objects and the element API (section 13) act through it.
+Every action:
 
 - logs at INFO under its own label with a readable field name derived from the locator (the
   caller's `label` is a fallback), and at DEBUG with the raw locator and full value;
@@ -187,6 +193,20 @@ change; `npm run check` flags one that doesn't.
 
 Bootstrap and reporter code logs short tagged lines (`[env]`, `[personas]`, `[otp]`, `[auth]`,
 `[archive]`), reserved for configuration and mode decisions.
+
+**Levels and categories** (`docs/decisions/0012`). Use the category that names the act
+(`info.click`, `info.input`, `info.checkbox`, `info.clear`, `info.dropdown`, `info.navigate`,
+`info.result`, `error.failed`):
+
+| Level | For | Example |
+|---|---|---|
+| `debug` | mechanics a maintainer needs | `[run] step 2/3: type Password Field (7 chars)`, resolved locator, registry file loaded |
+| `info` | what the user did and what was read | `Click: Login`, `Read text: Error Banner` |
+| `warn` | degraded but continuing | a skipped persona, a shell value overriding `settings.env` |
+| `error` | a failure, naming the step, before it propagates | `Failed: step 2/3: click Login Button` |
+
+Secret values are masked before any level: `SECRET_FIELD` and `fillSecret` in
+`PlaywrightHelper`, `TextQuery.loggable` for reads, `core/locators/maskSecrets.ts` for snapshots.
 
 ---
 
@@ -256,3 +276,44 @@ the flows they use in their header comment. Format and rules:
   `.claude/skills/qa-playwright/references/writing-specs.md`.
 - **Add a secret:** add its env var name to `SECRET_ENV_VARS` in `scripts/run-recorder.mjs` so
   archived artifacts are scrubbed of it.
+- **Add an action, query, capability or locator strategy:** a new class, never a branch in the
+  runtime; the table in `.claude/skills/qa-playwright/references/framework-architecture.md`
+  says where each goes.
+- **Record a decision:** `docs/decisions/NNNN-*.md` from the template in its README.
+
+---
+
+## 13. Framework core (element API)
+
+`core/` is the framework itself; it imports nothing outside `core/` (`docs/decisions/0003`).
+The element API on top of it is described for users in `docs/element-api.md`.
+
+| Package | Holds | Depends on |
+|---|---|---|
+| `core/elements/` | `UIElement`, capability classes and factories, `definePage`, roles: **descriptions** | `core/actions` (to construct actions) |
+| `core/actions/` | `Action`, `ElementAction`, one class per action and per query, `NavigateAction`, `flow()`, `ActionContext` | element and runtime **types** only |
+| `core/runtime/` | `VoidApp` (the `app` fixture: `run`, `read`, `navigate`, `locate`), `PlaywrightHelper` | actions, locators |
+| `core/locators/` | registry (`locators.json` lookup), strategy (value to Playwright locator), properties and sync (registry files), discovery and ARIA parsing, `maskSecrets` | `core/errors`, element types |
+| `core/errors.ts` | `VoidError` and subclasses | nothing |
+
+**Design rules** (each a decision record):
+
+- Behaviour lives on classes; nothing switches on a kind (0004). Each action `perform`s itself,
+  each query `read`s itself, each locator strategy parses its own syntax and each step
+  `apply`s itself.
+- Elements describe, actions execute; no execution policy on a capability (0005).
+- One execution path: every step goes through `VoidApp.run` or `VoidApp.read`, navigation
+  included; `app.locate` is the one escape hatch, for Playwright's retrying `expect` (0006).
+- Locator strategies are an ordered, open list; an unknown `word=` prefix fails at check time
+  instead of becoming CSS (0007).
+- Framework failures are `VoidError` subclasses naming file, key and fix; never cached, never
+  turned into defaults (0008).
+- Anything written from a page snapshot is masked (0009).
+- Registry sync keeps the comments directly above each key (0011).
+
+**A step, end to end:** `app.run(LOGIN_BUTTON.click())`: the capability constructs a
+`ClickAction`; `VoidApp.run` logs the step at debug and calls `perform(app)`; the action asks
+`app.locate(element)`, which reads the registry value, parses it into steps and builds the
+Playwright locator; `PlaywrightHelper.click` logs `Click: Login` at info and the locator at
+debug, then clicks. A failure is logged at error with the step's description and rethrown
+unchanged.

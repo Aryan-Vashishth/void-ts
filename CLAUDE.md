@@ -70,6 +70,20 @@ flow whenever you discover one, so the next ticket doesn't explore it live again
 - Before opening or updating a PR, and when reviewing one, go through step 10 of the
   `qa-playwright` skill.
 
+## Engineering rules (framework code)
+
+Full list: `.claude/skills/qa-playwright/references/engineering-rules.md`; layer map:
+`references/framework-architecture.md` in the same folder; reasons: `docs/decisions/` (ADRs).
+
+- Strict OOP: behaviour that varies by kind is a method on a class, never a `switch`/`if`
+  chain on a kind or type string. A new action, query or locator strategy is a new class.
+- `core/` imports nothing outside `core/`; the boundaries are tests in
+  `tests/unit/architecture.spec.ts`. Never relax one to pass.
+- Framework failures throw a `VoidError` subclass (`core/errors.ts`) naming the file, key and fix.
+- Log at every level with the category that names the act; secrets masked before any level.
+- Every framework change has unit tests (`npm run test:unit`, offline, no env file needed) and,
+  when it shapes the code, an ADR plus updates to `ARCHITECTURE.md` and the skill.
+
 ## Element API (prototype, branch element-api)
 
 A void-style alternative to page objects, described in `docs/element-api.md`. Pages are typed
@@ -88,7 +102,10 @@ and tests run actions through the `app` fixture. Rules when using it:
   a `{0}` template, or a test id the app lacks). Never edit `locators.json`: it is generated.
 - Hand-written values prefer `role=` / `label=` / `testid=` over CSS and XPath (syntax in
   `core/locators/strategy.ts`). Watch for state-dependent accessible names ("Cart, empty").
-- `npm run locators -- --check` and `npm run typecheck` must both pass before a PR (CI runs them).
+- Comments directly above a key in `locators.properties` survive `npm run locators`; use them
+  to say why a locator is scoped or which ticket asks for a test id.
+- `npm run locators -- --check`, `npm run typecheck` and `npm run test:unit` must pass before a
+  PR (CI runs them).
 
 ## Run records
 
