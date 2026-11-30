@@ -17,6 +17,10 @@ the section you need, not the whole file.
   `origin/main` and reports env keys, run records, nav-map flows and coverage records the
   way reviewers would. ERROR lines block; WARN lines need a reason in the PR. Read-only.
 - `npm run report` serves the last HTML report; `npm run dashboard` builds the QA dashboard.
+- `npm run test:unit` runs the framework's offline unit tests; `npm run test:examples` runs the
+  element-API examples against a public demo site (opt-in, never part of `npm test`).
+- `npm run locators` syncs the locator registry (`-- --check` in CI); `npm run locators:discover`
+  generates registry values from a live page (see "Element API").
 
 ## Running tests while debugging
 
@@ -72,10 +76,18 @@ A void-style alternative to page objects, described in `docs/element-api.md`. Pa
 element trees (`pages/elements/`), locators live in `pages/locators/<Page>/locators.properties`,
 and tests run actions through the `app` fixture. Rules when using it:
 
-- Never put a locator in code. Add the element to its page, run `npm run locators`, then fill
-  the new key's value in `locators.properties`. Never edit `locators.json`: it is generated.
-- Find values with `saveAriaSnapshot` on the region, and prefer `role=` / `label=` / `testid=`
-  over CSS and XPath (syntax in `core/locators/strategy.ts`).
+- Never put a locator in code, and don't hand-write one that discovery can produce. Add the
+  element to its page, run `npm run locators`, then run discovery to fill the new key:
+  - screen a URL reaches: `npm run locators:discover -- --url <path> --fill <Page> [--persona <p>]`
+  - screen behind clicks: call `discoverLocators(page, { fill: <Page> })` in a spec at that point,
+    run that one test, read the report it logs, remove the call.
+  - new screen: `--scaffold <Page> --dir <area>` (or `{ scaffold: ... }`) writes the page definition
+    and registry; then rename, regroup, delete noise, and `npm run locators -- --prune`.
+- Discovery fills only empty keys and only with locators it verified unique on the live page.
+  Read its report: `ambiguous`, `no match` and `skipped` keys need a value from you (often a list,
+  a `{0}` template, or a test id the app lacks). Never edit `locators.json`: it is generated.
+- Hand-written values prefer `role=` / `label=` / `testid=` over CSS and XPath (syntax in
+  `core/locators/strategy.ts`). Watch for state-dependent accessible names ("Cart, empty").
 - `npm run locators -- --check` and `npm run typecheck` must both pass before a PR (CI runs them).
 
 ## Run records

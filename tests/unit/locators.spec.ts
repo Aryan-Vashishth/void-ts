@@ -1,0 +1,96 @@
+/**
+ * Unit tests for the locator layer: ARIA snapshot parsing, the locator value grammar and
+ * template formatting. No browser and no app: run with --project=unit.
+ */
+import { test, expect } from '../../fixtures/pageFixtures';
+import { parseAriaSnapshot, walkAria } from '../../core/locators/ariaTree';
+import { formatTemplate, parseLocator } from '../../core/locators/strategy';
+import { parseProperties } from '../../core/locators/properties';
+
+// Shape taken from a real snapshot of a login page plus a menu and an error state.
+const SNAPSHOT = `- text: Swag Labs
+- main:
+  - form "Login":
+    - textbox "Username"
+    - textbox "Password"
+    - button "Login"
+  - heading "Accepted usernames are:" [level=4]
+  - alert:
+    - button "Dismiss error"
+    - text: "Epic sadface: Username is required"
+  - checkbox "Remember me" [checked]
+  - 'heading "Step 2: Review" [level=2]'
+- navigation:
+  - link "About":
+    - /url: https://example.com/about
+  - button "Logout"`;
+
+test.describe('parseAriaSnapshot', () => {
+  const roots = parseAriaSnapshot(SNAPSHOT);
+  const all = [...walkAria(roots)];
+  const find = (role: string, name?: string) => all.find((n) => n.role === role && (name === undefined || n.name === name));
+
+  test('builds the tree from indentation', () => {
+    const form = find('form', 'Login')!;
+    expect(form.children.map((c) => `${c.role}:${c.name}`)).toEqual(['textbox:Username', 'textbox:Password', 'button:Login']);
+    expect(form.parent?.role).toBe('main');
+  });
+
+  test('reads attributes, inline text and properties', () => {
+    expect(find('heading', 'Accepted usernames are:')!.attrs).toEqual({ level: '4' });
+    expect(find('checkbox', 'Remember me')!.attrs).toEqual({ checked: true });
+    expect(find('link', 'About')!.props).toEqual({ url: 'https://example.com/about' });
+    const alert = find('alert')!;
+    expect(alert.name).toBeUndefined();
+    expect(alert.children.find((c) => c.role === 'text')!.text).toBe('Epic sadface: Username is required');
+  });
+
+  test('unquotes keys YAML had to quote', () => {
+    expect(find('heading', 'Step 2: Review')!.attrs).toEqual({ level: '2' });
+  });
+});
+
+test.describe('parseLocator', () => {
+  test('infers each strategy from its prefix', () => {
+    expect(parseLocator('role=button name="Log in"')).toEqual([{ strategy: 'ROLE', value: 'button', match: 'Log in', exact: true }]);
+    expect(parseLocator('role=alert')).toEqual([{ strategy: 'ROLE', value: 'alert', match: undefined, exact: undefined }]);
+    expect(parseLocator('label=Password')[0]).toMatchObject({ strategy: 'LABEL', match: 'Password' });
+    expect(parseLocator('placeholder="Search"')[0]).toMatchObject({ strategy: 'PLACEHOLDER', match: 'Search', exact: true });
+    expect(parseLocator('testid=submit')).toEqual([{ strategy: 'TESTID', value: 'submit' }]);
+    expect(parseLocator("//div[@id='x']")).toEqual([{ strategy: 'XPATH', value: "//div[@id='x']" }]);
+    expect(parseLocator('[data-test="title"]')).toEqual([{ strategy: 'CSS', value: '[data-test="title"]' }]);
+  });
+
+  test('treats /regex/flags as a regex', () => {
+    const [step] = parseLocator('role=link name=/^help/i');
+    expect(step.match).toEqual(/^help/i);
+  });
+
+  test('chains steps with >>', () => {
+    expect(parseLocator('role=form name="Login" >> label="Email"').map((s) => s.strategy)).toEqual(['ROLE', 'LABEL']);
+  });
+
+  test('rejects a malformed role locator instead of guessing', () => {
+    expect(() => parseLocator('role=Button name="x"')).toThrow(/bad role locator/);
+    expect(() => parseLocator('  ')).toThrow(/empty/);
+  });
+});
+
+test.describe('formatTemplate', () => {
+  test('fills placeholders in order', () => {
+    expect(formatTemplate('[data-test="add-{0}-{1}"]', ['a', 2], 'K')).toBe('[data-test="add-a-2"]');
+  });
+
+  test('fails loudly when arguments and placeholders disagree', () => {
+    expect(() => formatTemplate('[x="{0}"]', [], 'Page.EL.TRIGGER')).toThrow(/Page\.EL\.TRIGGER: locator uses \{0\}/);
+    expect(() => formatTemplate('[x]', ['extra'], 'Page.EL.TRIGGER')).toThrow(/1 argument\(s\) given but the locator has 0/);
+  });
+});
+
+test('properties: the key ends at the first =, values keep theirs', () => {
+  const map = parseProperties('# comment\nA.B.TRIGGER=role=button name="x=y"\nEMPTY.TEXT=\n');
+  expect([...map]).toEqual([
+    ['A.B.TRIGGER', 'role=button name="x=y"'],
+    ['EMPTY.TEXT', ''],
+  ]);
+});

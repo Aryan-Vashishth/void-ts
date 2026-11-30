@@ -15,3 +15,6 @@ logs/
 
 # run-recorder checkpoints of runs still going (or killed before they finished)
 .run-in-progress/
+
+# locator discovery reports from the CLI (inside tests they go to test-results/)
+.locator-discovery/
