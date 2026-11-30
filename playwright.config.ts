@@ -88,7 +88,8 @@ const personaUse = profiles.headless ? devices['Desktop Chrome'] : { ...desktopC
 const credentialPersonas = CREDENTIAL_ROLES.map((r: { name: string }) => r.name).filter((name: string) =>
   registeredPersonas.includes(name)
 );
-const EXAMPLES_DIR = '**/examples/**';
+// Framework-only specs that persona projects must not collect.
+const EXAMPLES_DIR = ['**/examples/**', '**/unit/**'];
 const adhocPersonas =(ADHOC_SLOTS as string[]).filter((slot) => registeredPersonas.includes(slot));
 
 export default defineConfig({
@@ -143,12 +144,18 @@ export default defineConfig({
   projects: [
     // Runs first: logs in each persona with credentials, writes playwright/.auth/<env>/<persona>.json.
     // Always headed, so a real browser is already up for a human if a login hits an OTP gate
-    // in manual mode (headless has nobody to resume a pause).
-    {
-      name: 'setup',
-      testMatch: /auth\.setup\.ts/,
-      use: { ...desktopChromeNoViewport, headless: false, viewport: null },
-    },
+    // in manual mode (headless has nobody to resume a pause). Registered only when some persona
+    // has credentials: auth.setup.ts refuses to load without one, and an always-registered setup
+    // project would then break collection for every other project (unit tests included).
+    ...(credentialPersonas.length
+      ? [
+          {
+            name: 'setup',
+            testMatch: /auth\.setup\.ts/,
+            use: { ...desktopChromeNoViewport, headless: false, viewport: null },
+          },
+        ]
+      : []),
 
     // One project per persona with credentials. Start with one account; add the rest to
     // env/.env.<TEST_ENV> later and they appear automatically.
@@ -168,11 +175,22 @@ export default defineConfig({
     })),
 
     // Framework examples against public demo apps (tests/examples/): no persona, no saved
-    // session, always registered. Run with --project=examples. Delete with the examples.
+    // session. Opt-in (QA_EXAMPLES=1, or `npm run test:examples`) so an ordinary run or CI never
+    // reaches a third-party site. Delete with the examples.
+    ...(process.env.QA_EXAMPLES === '1'
+      ? [
+          {
+            name: 'examples',
+            testMatch: /examples[\\/].*\.spec\.ts$/,
+            use: { ...personaUse },
+          },
+        ]
+      : []),
+
+    // Framework unit tests (tests/unit/): pure functions, no browser, no app. --project=unit.
     {
-      name: 'examples',
-      testMatch: /examples[\\/].*\.spec\.ts$/,
-      use: { ...personaUse },
+      name: 'unit',
+      testMatch: /unit[\\/].*\.spec\.ts$/,
     },
   ],
 });
