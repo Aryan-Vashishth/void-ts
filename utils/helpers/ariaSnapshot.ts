@@ -1,10 +1,7 @@
 import { test, type Locator } from '@playwright/test';
 import * as fs from 'node:fs';
 import { info } from '@void.01/advanced-logger';
-
-// Env vars whose values must never land in a snapshot: persona passwords, client secrets, API
-// keys (an API-key field is often plain text, so the DOM check below alone misses it).
-const SECRET_ENV_NAME = /PASSWORD|SECRET|_KEY|TOKEN/i;
+import { readAriaSnapshot } from '../../core/locators/maskSecrets';
 
 /**
  * Debug aid for finding locators on a screen that has no page object yet: saves the
@@ -19,8 +16,7 @@ const SECRET_ENV_NAME = /PASSWORD|SECRET|_KEY|TOKEN/i;
  * clears at the start of every run; after a failed or flaky run run-recorder.mjs moves them
  * to test-results-archive/<stamp>/ (same relative path).
  *
- * ariaSnapshot() prints textbox values as they are, password fields included, so values of
- * password inputs in the region and of secret-named env vars are replaced with **** first.
+ * Password values and secret-named env vars are masked (core/locators/maskSecrets.ts).
  *
  * Temporary by design: remove the call once the page object exists.
  *
@@ -28,31 +24,9 @@ const SECRET_ENV_NAME = /PASSWORD|SECRET|_KEY|TOKEN/i;
  */
 export async function saveAriaSnapshot(region: Locator, name: string): Promise<string> {
   const testInfo = test.info();
-  // Under 4 chars an env "secret" is more likely a flag like "true" than a credential. A real
-  // password field is masked at any length: a short or half-typed password is still one, even
-  // though masking it also blanks that string wherever else it appears in the snapshot.
-  const envSecrets = Object.entries(process.env)
-    .filter(([key, value]) => SECRET_ENV_NAME.test(key) && (value ?? '').length >= 4)
-    .map(([, value]) => value as string);
-  const passwordValues = await region
-    .locator('input[type="password"]')
-    .evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
-
-  // Each secret as written raw and as escaped inside a quoted YAML string (a " or \ in it gets
-  // a backslash). Longest first, so a shorter secret can't mask part of a longer one and leave
-  // the rest of it in the file.
-  const forms = new Set<string>();
-  for (const secret of [...envSecrets, ...passwordValues].filter(Boolean)) {
-    forms.add(secret);
-    forms.add(JSON.stringify(secret).slice(1, -1));
-  }
-  let yaml = await region.ariaSnapshot();
-  for (const form of [...forms].sort((a, b) => b.length - a.length)) {
-    yaml = yaml.split(form).join('****');
-  }
-
+  const { masked } = await readAriaSnapshot(region);
   const file = testInfo.outputPath(`aria-${name}.yml`);
-  fs.writeFileSync(file, yaml);
+  fs.writeFileSync(file, masked);
   await testInfo.attach(`aria-${name}`, { path: file, contentType: 'text/yaml' });
   info.log(`[aria] ${name} -> ${file}`);
   return file;

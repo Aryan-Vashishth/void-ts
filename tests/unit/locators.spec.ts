@@ -6,6 +6,7 @@ import { test, expect } from '../../fixtures/pageFixtures';
 import { parseAriaSnapshot, walkAria } from '../../core/locators/ariaTree';
 import { formatTemplate, parseLocator } from '../../core/locators/strategy';
 import { parseProperties } from '../../core/locators/properties';
+import { maskSecrets, secretEnvValues } from '../../core/locators/maskSecrets';
 
 // Shape taken from a real snapshot of a login page plus a menu and an error state.
 const SNAPSHOT = `- text: Swag Labs
@@ -93,4 +94,26 @@ test('properties: the key ends at the first =, values keep theirs', () => {
     ['A.B.TRIGGER', 'role=button name="x=y"'],
     ['EMPTY.TEXT', ''],
   ]);
+});
+
+test.describe('maskSecrets', () => {
+  test('masks a password value as written raw and as YAML-escaped', () => {
+    // Secret: pa"ss\word. In a quoted YAML string it appears as pa\"ss\\word.
+    const secret = 'pa"ss\\word';
+    const yaml = `- textbox "Password": ${secret}\n- text: "pa\\"ss\\\\word"`;
+    expect(maskSecrets(yaml, [secret])).toBe('- textbox "Password": ****\n- text: "****"');
+  });
+
+  test('masks the longest secret first so no tail of it survives', () => {
+    expect(maskSecrets('- textbox: hunter2-extra', ['hunter2', 'hunter2-extra'])).toBe('- textbox: ****');
+  });
+
+  test('ignores empty secrets', () => {
+    expect(maskSecrets('- button "Login"', [''])).toBe('- button "Login"');
+  });
+
+  test('picks secret-named env vars of 4+ chars only', () => {
+    const env = { PERSONA_PASSWORD: 'longenough', API_KEY: 'abc', DEBUG: 'verbose', CLIENT_SECRET: 's3cr3t' };
+    expect(secretEnvValues(env).sort()).toEqual(['longenough', 's3cr3t']);
+  });
 });

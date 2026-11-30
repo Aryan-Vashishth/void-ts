@@ -5,6 +5,7 @@ import { info, warn } from '@void.01/advanced-logger';
 import { pageMeta, type PageMeta } from '../elements/definePage';
 import type { UIElement } from '../elements/UIElement';
 import { parseAriaSnapshot, walkAria, type AriaNode } from './ariaTree';
+import { readAriaSnapshot } from './maskSecrets';
 import { ELEMENTS_DIR } from './pages';
 import { locatorFiles } from './registry';
 import { parseLocator, toLocator } from './strategy';
@@ -132,7 +133,9 @@ export async function discoverLocators(page: Page, options: DiscoverOptions): Pr
         ? toLocator(page, parseLocator(options.region))
         : options.region;
 
-  const snapshot = await region.ariaSnapshot();
+  // Match against the raw snapshot (masking could rewrite a name that happens to equal a
+  // secret), but write only the masked one: the report lands in test output and archives.
+  const { raw: snapshot, masked } = await readAriaSnapshot(region);
   const candidates = await buildCandidates(page, parseAriaSnapshot(snapshot));
   info.result('Locator discovery: snapshot', {
     nodes: [...walkAria(parseAriaSnapshot(snapshot))].length,
@@ -141,7 +144,7 @@ export async function discoverLocators(page: Page, options: DiscoverOptions): Pr
   });
 
   const result = options.fill ? await fillPage(page, options.fill, candidates) : scaffoldPage(options.scaffold!, candidates);
-  result.reportPath = writeReport(result, snapshot);
+  result.reportPath = writeReport(result, masked);
   info.table(result.rows.map((r) => ({ key: r.key, status: r.status, locator: r.locator ?? '', note: r.note ?? '' })), `Locator discovery: ${result.page}`);
   info.success(`Locator discovery: ${result.page}`, {
     filledOrCreated: result.rows.filter((r) => r.status === 'filled' || r.status === 'created').length,
