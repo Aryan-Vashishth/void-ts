@@ -5,7 +5,7 @@
 import { test, expect } from '../../fixtures/pageFixtures';
 import { parseAriaSnapshot, walkAria } from '../../core/locators/ariaTree';
 import { formatTemplate, parseLocator, toLocator } from '../../core/locators/strategy';
-import { parseProperties } from '../../core/locators/properties';
+import { PropertiesFile, PropertyLine, serializeProperties } from '../../core/locators/properties';
 import { maskSecrets, secretEnvValues } from '../../core/locators/maskSecrets';
 
 // Shape taken from a real snapshot of a login page plus a menu and an error state.
@@ -146,12 +146,44 @@ test.describe('formatTemplate', () => {
   });
 });
 
-test('properties: the key ends at the first =, values keep theirs', () => {
-  const map = parseProperties('# comment\nA.B.TRIGGER=role=button name="x=y"\nEMPTY.TEXT=\n');
-  expect([...map]).toEqual([
-    ['A.B.TRIGGER', 'role=button name="x=y"'],
-    ['EMPTY.TEXT', ''],
-  ]);
+test.describe('PropertiesFile', () => {
+  test('the key ends at the first =, values keep theirs', () => {
+    const file = PropertiesFile.parse('# comment\nA.B.TRIGGER=role=button name="x=y"\nEMPTY.TEXT=\n');
+    expect(file.keys()).toEqual(['A.B.TRIGGER', 'EMPTY.TEXT']);
+    expect(file.get('A.B.TRIGGER')).toBe('role=button name="x=y"');
+    expect(file.get('EMPTY.TEXT')).toBe('');
+    expect(file.get('MISSING.TEXT')).toBeUndefined();
+  });
+
+  test('keeps the comment block directly above a key, drops header and section markers', () => {
+    const text = [
+      '# Page: locators',
+      '# Generated header line',
+      '',
+      '# --- Form ---',
+      '# Two submit buttons exist; this is the one in the footer.',
+      '# Ask dev for a test id (TICKET-12).',
+      'Form.SAVE.TRIGGER=role=button name="Save"',
+      '# detached: a blank line follows',
+      '',
+      'Form.CANCEL.TRIGGER=role=button name="Cancel"',
+    ].join('\n');
+    const file = PropertiesFile.parse(text);
+    expect(file.commentsFor('Form.SAVE.TRIGGER')).toEqual([
+      '# Two submit buttons exist; this is the one in the footer.',
+      '# Ask dev for a test id (TICKET-12).',
+    ]);
+    expect(file.commentsFor('Form.CANCEL.TRIGGER')).toEqual([]);
+  });
+
+  test('a comment survives a parse and re-serialize round trip', () => {
+    const written = serializeProperties(
+      ['Page: locators'],
+      [{ title: 'Form', lines: [new PropertyLine('Form.SAVE.TRIGGER', 'role=button name="Save"', ['# footer button'])] }]
+    );
+    expect(written).toBe('# Page: locators\n\n# --- Form ---\n# footer button\nForm.SAVE.TRIGGER=role=button name="Save"\n');
+    expect(PropertiesFile.parse(written).commentsFor('Form.SAVE.TRIGGER')).toEqual(['# footer button']);
+  });
 });
 
 test.describe('maskSecrets', () => {

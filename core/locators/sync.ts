@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { info } from '@void.01/advanced-logger';
 import type { PageMeta } from '../elements/definePage';
 import { locatorFiles } from './registry';
-import { parseProperties, serializeProperties, type PropertiesSection } from './properties';
+import { PropertiesFile, PropertyLine, serializeProperties, type PropertiesSection } from './properties';
 import { parseLocator } from './strategy';
 
 /**
@@ -23,11 +23,12 @@ export interface SyncReport {
   jsonStale: boolean;
 }
 
-/** One registry line: `<key>=<value>`, listed under `section`. */
+/** One registry line: `<key>=<value>`, listed under `section`, with its hand-written comments. */
 export interface RegistryEntry {
   section: string;
   key: string;
   value: string;
+  comments?: readonly string[];
 }
 
 export const PROPERTIES_HEADER = (page: string): string[] => [
@@ -41,16 +42,16 @@ export const PROPERTIES_HEADER = (page: string): string[] => [
 export function renderRegistry(
   page: string,
   entries: RegistryEntry[],
-  orphans: Array<[string, string]> = []
+  orphans: readonly PropertyLine[] = []
 ): { properties: string; json: string; tree: Record<string, unknown> } {
-  const sections = new Map<string, Array<[string, string]>>();
+  const sections = new Map<string, PropertyLine[]>();
   for (const e of entries) {
     if (!sections.has(e.section)) sections.set(e.section, []);
-    sections.get(e.section)!.push([e.key, e.value]);
+    sections.get(e.section)!.push(new PropertyLine(e.key, e.value, e.comments));
   }
-  const propSections: PropertiesSection[] = [...sections].map(([title, list]) => ({ title, entries: list }));
+  const propSections: PropertiesSection[] = [...sections].map(([title, lines]) => ({ title, lines }));
   if (orphans.length) {
-    propSections.push({ title: `Orphans: no element in ${page} uses these keys (--prune removes them)`, entries: orphans });
+    propSections.push({ title: `Orphans: no element in ${page} uses these keys (--prune removes them)`, lines: orphans });
   }
   // The JSON holds required keys only: an orphan is never resolvable at runtime.
   const tree: Record<string, unknown> = {};
@@ -62,9 +63,9 @@ export function renderRegistry(
   };
 }
 
-export function readProperties(page: string): Map<string, string> {
+export function readProperties(page: string): PropertiesFile {
   const file = locatorFiles(page).properties;
-  return fs.existsSync(file) ? parseProperties(fs.readFileSync(file, 'utf8')) : new Map<string, string>();
+  return fs.existsSync(file) ? PropertiesFile.parse(fs.readFileSync(file, 'utf8')) : PropertiesFile.EMPTY;
 }
 
 export function writeRegistry(page: string, rendered: { properties: string; json: string }): void {
@@ -90,12 +91,12 @@ export function syncPage(page: PageMeta, mode: SyncMode, prune: boolean, fill: M
     for (const role of el.roles) {
       const key = `${el.path}.${role}`;
       required.add(key);
-      entries.push({ section, key, value: existing.get(key) || fill.get(key) || '' });
+      entries.push({ section, key, value: existing.get(key) || fill.get(key) || '', comments: existing.commentsFor(key) });
     }
   }
 
   const missing = [...required].filter((k) => !existing.has(k));
-  const orphans = [...existing.keys()].filter((k) => !required.has(k));
+  const orphans = existing.keys().filter((k) => !required.has(k));
   const empty = entries.filter((e) => !e.value && existing.has(e.key)).map((e) => e.key);
   const invalid: string[] = [];
   for (const e of entries) {
@@ -107,7 +108,8 @@ export function syncPage(page: PageMeta, mode: SyncMode, prune: boolean, fill: M
     }
   }
 
-  const rendered = renderRegistry(page.name, entries, prune ? [] : orphans.map((k) => [k, existing.get(k)!]));
+  const orphanLines = prune ? [] : orphans.map((k) => new PropertyLine(k, existing.get(k)!, existing.commentsFor(k)));
+  const rendered = renderRegistry(page.name, entries, orphanLines);
   const jsonStale = !fs.existsSync(files.json) || fs.readFileSync(files.json, 'utf8').replace(/\r\n/g, '\n') !== rendered.json;
 
   if (mode === 'print') {
