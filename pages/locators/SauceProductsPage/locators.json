@@ -1,0 +1,39 @@
+{
+  "SauceProductsPage": {
+    "Header": {
+      "Labels": {
+        "PAGE_TITLE": {
+          "TEXT": "[data-test=\"title\"]"
+        },
+        "CART_BADGE": {
+          "TEXT": "[data-test=\"shopping-cart-badge\"]"
+        }
+      },
+      "Buttons": {
+        "CART_LINK": {
+          "TRIGGER": "[data-test=\"shopping-cart-link\"]"
+        }
+      }
+    },
+    "Inventory": {
+      "ITEM_NAMES": {
+        "LIST": "[data-test=\"inventory-item-name\"]"
+      },
+      "ITEM_PRICES": {
+        "LIST": "//div[@data-test='inventory-item-price']"
+      },
+      "ADD_TO_CART": {
+        "TRIGGER": "[data-test=\"add-to-cart-{0}\"]"
+      },
+      "SORT_ORDER": {
+        "INPUT": "role=combobox name=\"Sort products\""
+      }
+    },
+    "SideMenu": {
+      "MENU": {
+        "TRIGGER": "role=button name=\"Open Menu\"",
+        "OPTION": "role=navigation >> css=a"
+      }
+    }
+  }
+}

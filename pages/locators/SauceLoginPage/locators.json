@@ -1,0 +1,31 @@
+{
+  "SauceLoginPage": {
+    "LoginForm": {
+      "Credentials": {
+        "USERNAME_FIELD": {
+          "INPUT": "role=form name=\"Login\" >> role=textbox name=\"Username\""
+        },
+        "PASSWORD_FIELD": {
+          "INPUT": "role=textbox name=\"Password\""
+        }
+      },
+      "Buttons": {
+        "LOGIN_BUTTON": {
+          "TRIGGER": "role=button name=\"Login\""
+        }
+      }
+    },
+    "ErrorMessage": {
+      "Labels": {
+        "ERROR_BANNER": {
+          "TEXT": "role=alert"
+        }
+      },
+      "Buttons": {
+        "ERROR_DISMISS": {
+          "TRIGGER": "role=button name=\"Dismiss error\""
+        }
+      }
+    }
+  }
+}

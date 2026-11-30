@@ -13,6 +13,7 @@
     "auth": "playwright test --project=setup",
     "auth:adhoc": "node scripts/codegen.mjs --save-storage=adhoc",
     "codegen": "node scripts/codegen.mjs",
+    "locators": "tsx scripts/locators.ts",
     "dashboard": "node scripts/dashboard.mjs",
     "check": "node scripts/pr-check.mjs",
     "typecheck": "tsc --noEmit",
@@ -26,6 +27,7 @@
     "cross-env": "^7.0.3",
     "dotenv": "^16.4.5",
     "jszip": "^3.10.2",
+    "tsx": "^4.19.2",
     "typescript": "^5.6.0"
   },
   "dependencies": {
