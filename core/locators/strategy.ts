@@ -21,102 +21,198 @@ import { LocatorSyntaxError, LocatorTemplateError } from '../errors';
  * Text arguments: "quoted" matches exactly, /regex/flags is a regex, bare text is Playwright's
  * default (substring, case-insensitive). Prefer role, label and test id: they survive markup
  * changes that break CSS and XPath.
+ *
+ * Design: each strategy is a class that recognises its own syntax and returns a step; each step
+ * builds its own Playwright locator. Nothing switches on a strategy name, so adding one is a new
+ * pair of classes plus an entry in STRATEGIES (the order there is the matching order).
  */
 
-export type LocatorStrategy = 'ROLE' | 'LABEL' | 'PLACEHOLDER' | 'TEXT' | 'TESTID' | 'XPATH' | 'CSS';
+export type StrategyName = 'ROLE' | 'LABEL' | 'PLACEHOLDER' | 'TEXT' | 'TESTID' | 'XPATH' | 'CSS';
 
-export interface LocatorStep {
-  strategy: LocatorStrategy;
-  /** ROLE: the ARIA role; TESTID: the id; XPATH/CSS: the selector. */
-  value: string;
-  /** ROLE: the accessible name; LABEL/PLACEHOLDER/TEXT: the text to match. */
-  match?: string | RegExp;
-  exact?: boolean;
-}
-
+type Scope = Page | Locator;
 type AriaRole = Parameters<Page['getByRole']>[0];
 
-const TEXT_STRATEGIES: Record<string, LocatorStrategy> = {
-  'label=': 'LABEL',
-  'placeholder=': 'PLACEHOLDER',
-  'text=': 'TEXT',
-};
+/** What a text argument matches: exact for "quoted", a RegExp for /re/flags, else substring. */
+class TextMatch {
+  private constructor(
+    readonly match: string | RegExp,
+    readonly exact?: boolean
+  ) {}
 
+  static parse(text: string): TextMatch {
+    const t = text.trim();
+    const regex = /^\/(.+)\/([a-z]*)$/.exec(t);
+    if (regex) return new TextMatch(new RegExp(regex[1], regex[2]));
+    if (/^".*"$/.test(t)) return new TextMatch(t.slice(1, -1), true);
+    return new TextMatch(t);
+  }
+}
+
+// ── Steps: one parsed segment of a locator value, able to build itself ─────────────────────
+
+export abstract class LocatorStep {
+  protected constructor(
+    readonly strategy: StrategyName,
+    /** ROLE: the ARIA role; TESTID: the id; XPATH/CSS: the selector; text strategies: the raw text. */
+    readonly value: string,
+    /** ROLE: the accessible name; LABEL/PLACEHOLDER/TEXT: the text to match. */
+    readonly match?: string | RegExp,
+    readonly exact?: boolean
+  ) {}
+
+  /** This step's locator, scoped inside `scope` (the page, or the previous step's locator). */
+  abstract apply(scope: Scope): Locator;
+}
+
+class RoleStep extends LocatorStep {
+  constructor(role: string, name?: TextMatch) {
+    super('ROLE', role, name?.match, name?.exact);
+  }
+  apply(scope: Scope): Locator {
+    const options = this.match === undefined ? {} : { name: this.match, exact: this.exact };
+    return scope.getByRole(this.value as AriaRole, options);
+  }
+}
+
+class LabelStep extends LocatorStep {
+  constructor(text: string) {
+    const t = TextMatch.parse(text);
+    super('LABEL', text, t.match, t.exact);
+  }
+  apply(scope: Scope): Locator {
+    return scope.getByLabel(this.match!, { exact: this.exact });
+  }
+}
+
+class PlaceholderStep extends LocatorStep {
+  constructor(text: string) {
+    const t = TextMatch.parse(text);
+    super('PLACEHOLDER', text, t.match, t.exact);
+  }
+  apply(scope: Scope): Locator {
+    return scope.getByPlaceholder(this.match!, { exact: this.exact });
+  }
+}
+
+class TextStep extends LocatorStep {
+  constructor(text: string) {
+    const t = TextMatch.parse(text);
+    super('TEXT', text, t.match, t.exact);
+  }
+  apply(scope: Scope): Locator {
+    return scope.getByText(this.match!, { exact: this.exact });
+  }
+}
+
+class TestIdStep extends LocatorStep {
+  constructor(id: string) {
+    super('TESTID', id);
+  }
+  apply(scope: Scope): Locator {
+    return scope.getByTestId(this.value);
+  }
+}
+
+class XPathStep extends LocatorStep {
+  constructor(xpath: string) {
+    super('XPATH', xpath);
+  }
+  apply(scope: Scope): Locator {
+    return scope.locator(`xpath=${this.value}`);
+  }
+}
+
+class CssStep extends LocatorStep {
+  constructor(css: string) {
+    super('CSS', css);
+  }
+  apply(scope: Scope): Locator {
+    return scope.locator(this.value);
+  }
+}
+
+// ── Strategies: recognise a syntax, produce a step ─────────────────────────────────────────
+
+export abstract class LocatorStrategy {
+  /** The prefix shown in error messages, e.g. "role=". */
+  abstract readonly prefix: string;
+  /** The parsed step when `step` is written in this strategy's syntax, else undefined. */
+  abstract parse(step: string): LocatorStep | undefined;
+}
+
+class RoleStrategy extends LocatorStrategy {
+  readonly prefix = 'role=';
+  parse(step: string): LocatorStep | undefined {
+    if (!step.startsWith(this.prefix)) return undefined;
+    const role = /^role=([a-z]+)(?:\s+name=(.+))?$/.exec(step);
+    if (!role) throw new LocatorSyntaxError(`bad role locator "${step}": use role=<role> name="<accessible name>"`);
+    return new RoleStep(role[1], role[2] === undefined ? undefined : TextMatch.parse(role[2]));
+  }
+}
+
+/** A strategy written `<prefix><argument>`: label=, placeholder=, text=, testid=. */
+class PrefixStrategy extends LocatorStrategy {
+  constructor(
+    readonly prefix: string,
+    private readonly create: (argument: string) => LocatorStep
+  ) {
+    super();
+  }
+  parse(step: string): LocatorStep | undefined {
+    return step.startsWith(this.prefix) ? this.create(step.slice(this.prefix.length)) : undefined;
+  }
+}
+
+class XPathStrategy extends LocatorStrategy {
+  readonly prefix = 'xpath=';
+  parse(step: string): LocatorStep | undefined {
+    if (step.startsWith(this.prefix)) return new XPathStep(step.slice(this.prefix.length));
+    return /^\(*\.?\/\//.test(step) ? new XPathStep(step) : undefined;
+  }
+}
+
+/**
+ * The fallback, so it must stay last: `css=...`, or any value no other strategy claimed. A
+ * `word=` start is never valid CSS, so it is a mistyped prefix (`testId=`, `lable=`), not a
+ * selector; treating it as CSS would pass --check and fail only at runtime with a selector
+ * error that hides the typo (void's I7 audit: `class=foo` silently became CSS).
+ */
+class CssStrategy extends LocatorStrategy {
+  readonly prefix = 'css=';
+  parse(step: string): LocatorStep {
+    if (step.startsWith(this.prefix)) return new CssStep(step.slice(this.prefix.length));
+    const prefix = /^([a-z][\w-]*)=/i.exec(step);
+    if (prefix) {
+      const known = STRATEGIES.map((s) => s.prefix).join(', ');
+      throw new LocatorSyntaxError(`unknown locator prefix "${prefix[1]}=" in "${step}": use one of ${known}`);
+    }
+    return new CssStep(step);
+  }
+}
+
+/** Matching order: the first strategy that recognises a step wins; CSS is the fallback. */
+const STRATEGIES: readonly LocatorStrategy[] = [
+  new RoleStrategy(),
+  new PrefixStrategy('label=', (text) => new LabelStep(text)),
+  new PrefixStrategy('placeholder=', (text) => new PlaceholderStep(text)),
+  new PrefixStrategy('text=', (text) => new TextStep(text)),
+  new PrefixStrategy('testid=', (id) => new TestIdStep(unquote(id))),
+  new XPathStrategy(),
+  new CssStrategy(),
+];
+
+// ── Public API ─────────────────────────────────────────────────────────────────────────────
+
+/** Parses a registry value into its steps. Throws LocatorSyntaxError on a malformed value. */
 export function parseLocator(raw: string): LocatorStep[] {
   const value = raw.trim();
   if (!value) throw new LocatorSyntaxError('empty locator value');
   return value.split(/\s+>>\s+/).map(parseStep);
 }
 
-function parseStep(step: string): LocatorStep {
-  const role = /^role=([a-z]+)(?:\s+name=(.+))?$/.exec(step);
-  if (role) {
-    const name = role[2] === undefined ? undefined : parseText(role[2]);
-    return { strategy: 'ROLE', value: role[1], match: name?.match, exact: name?.exact };
-  }
-  if (step.startsWith('role=')) throw new LocatorSyntaxError(`bad role locator "${step}": use role=<role> name="<accessible name>"`);
-  for (const [prefix, strategy] of Object.entries(TEXT_STRATEGIES)) {
-    if (step.startsWith(prefix)) {
-      const t = parseText(step.slice(prefix.length));
-      return { strategy, value: step, match: t.match, exact: t.exact };
-    }
-  }
-  if (step.startsWith('testid=')) return { strategy: 'TESTID', value: unquote(step.slice(7)) };
-  if (step.startsWith('xpath=')) return { strategy: 'XPATH', value: step.slice(6) };
-  if (/^\(*\.?\/\//.test(step)) return { strategy: 'XPATH', value: step };
-  if (step.startsWith('css=')) return { strategy: 'CSS', value: step.slice(4) };
-  // A `word=` start is never valid CSS, so it is a mistyped prefix (`testId=`, `lable=`), not a
-  // selector. Falling through to CSS would pass --check and fail only at runtime with a
-  // selector error that hides the typo (void's I7 audit: `class=foo` silently became CSS).
-  const prefix = /^([a-z][\w-]*)=/i.exec(step);
-  if (prefix) throw new LocatorSyntaxError(`unknown locator prefix "${prefix[1]}=" in "${step}": use one of ${KNOWN_PREFIXES.join(', ')}`);
-  return { strategy: 'CSS', value: step };
-}
-
-const KNOWN_PREFIXES = ['role=', 'label=', 'placeholder=', 'text=', 'testid=', 'xpath=', 'css='];
-
-function parseText(text: string): { match: string | RegExp; exact?: boolean } {
-  const t = text.trim();
-  const regex = /^\/(.+)\/([a-z]*)$/.exec(t);
-  if (regex) return { match: new RegExp(regex[1], regex[2]) };
-  if (/^".*"$/.test(t)) return { match: t.slice(1, -1), exact: true };
-  return { match: t };
-}
-
-function unquote(s: string): string {
-  const t = s.trim();
-  return /^".*"$/.test(t) ? t.slice(1, -1) : t;
-}
-
 /** Builds the Playwright locator for parsed steps, starting from a page or a scope. */
-export function toLocator(root: Page | Locator, steps: LocatorStep[]): Locator {
-  let current: Page | Locator = root;
-  for (const s of steps) {
-    switch (s.strategy) {
-      case 'ROLE':
-        current = current.getByRole(s.value as AriaRole, s.match === undefined ? {} : { name: s.match, exact: s.exact });
-        break;
-      case 'LABEL':
-        current = current.getByLabel(s.match!, { exact: s.exact });
-        break;
-      case 'PLACEHOLDER':
-        current = current.getByPlaceholder(s.match!, { exact: s.exact });
-        break;
-      case 'TEXT':
-        current = current.getByText(s.match!, { exact: s.exact });
-        break;
-      case 'TESTID':
-        current = current.getByTestId(s.value);
-        break;
-      case 'XPATH':
-        current = current.locator(`xpath=${s.value}`);
-        break;
-      case 'CSS':
-        current = current.locator(s.value);
-        break;
-    }
-  }
-  return current as Locator;
+export function toLocator(root: Scope, steps: readonly LocatorStep[]): Locator {
+  return steps.reduce<Scope>((scope, step) => step.apply(scope), root) as Locator;
 }
 
 /** Fills `{0}`, `{1}`, ... from args. Throws when the counts don't line up, naming the key. */
@@ -125,11 +221,27 @@ export function formatTemplate(template: string, args: readonly (string | number
   const out = template.replace(/\{(\d+)\}/g, (_, i) => {
     const n = Number(i);
     used.add(n);
-    if (n >= args.length) throw new LocatorTemplateError(`${key}: locator uses {${n}} but only ${args.length} argument(s) were given (use .with(...)).`);
+    if (n >= args.length) {
+      throw new LocatorTemplateError(`${key}: locator uses {${n}} but only ${args.length} argument(s) were given (use .with(...)).`);
+    }
     return String(args[n]);
   });
   if (args.length > used.size) {
     throw new LocatorTemplateError(`${key}: ${args.length} argument(s) given but the locator has ${used.size} placeholder(s).`);
   }
   return out;
+}
+
+function parseStep(step: string): LocatorStep {
+  for (const strategy of STRATEGIES) {
+    const parsed = strategy.parse(step);
+    if (parsed) return parsed;
+  }
+  // Unreachable: CssStrategy accepts or rejects every step. Kept so a reordering fails loudly.
+  throw new LocatorSyntaxError(`no strategy accepted "${step}"`);
+}
+
+function unquote(s: string): string {
+  const t = s.trim();
+  return /^".*"$/.test(t) ? t.slice(1, -1) : t;
 }

@@ -4,7 +4,7 @@
  */
 import { test, expect } from '../../fixtures/pageFixtures';
 import { parseAriaSnapshot, walkAria } from '../../core/locators/ariaTree';
-import { formatTemplate, parseLocator } from '../../core/locators/strategy';
+import { formatTemplate, parseLocator, toLocator } from '../../core/locators/strategy';
 import { parseProperties } from '../../core/locators/properties';
 import { maskSecrets, secretEnvValues } from '../../core/locators/maskSecrets';
 
@@ -83,6 +83,55 @@ test.describe('parseLocator', () => {
     // Real CSS with = inside brackets, and CSS that merely contains a word, still pass.
     expect(parseLocator('input[name=q]')).toEqual([{ strategy: 'CSS', value: 'input[name=q]' }]);
     expect(parseLocator('#login.primary')).toEqual([{ strategy: 'CSS', value: '#login.primary' }]);
+  });
+});
+
+test.describe('toLocator', () => {
+  /** Stands in for a Page or Locator: records each Playwright call and scopes the next one. */
+  class RecordingScope {
+    constructor(readonly calls: string[] = []) {}
+    private record(call: string): RecordingScope {
+      return new RecordingScope([...this.calls, call]);
+    }
+    getByRole(role: string, options: object) {
+      return this.record(`getByRole(${role}, ${JSON.stringify(options)})`);
+    }
+    getByLabel(text: string | RegExp, options: object) {
+      return this.record(`getByLabel(${String(text)}, ${JSON.stringify(options)})`);
+    }
+    getByPlaceholder(text: string | RegExp, options: object) {
+      return this.record(`getByPlaceholder(${String(text)}, ${JSON.stringify(options)})`);
+    }
+    getByText(text: string | RegExp, options: object) {
+      return this.record(`getByText(${String(text)}, ${JSON.stringify(options)})`);
+    }
+    getByTestId(id: string) {
+      return this.record(`getByTestId(${id})`);
+    }
+    locator(selector: string) {
+      return this.record(`locator(${selector})`);
+    }
+  }
+  const build = (value: string) => (toLocator(new RecordingScope() as never, parseLocator(value)) as unknown as RecordingScope).calls;
+
+  test('each strategy builds its own Playwright call', () => {
+    expect(build('role=button name="Save"')).toEqual(['getByRole(button, {"name":"Save","exact":true})']);
+    expect(build('role=alert')).toEqual(['getByRole(alert, {})']);
+    expect(build('label="Email"')).toEqual(['getByLabel(Email, {"exact":true})']);
+    expect(build('placeholder=Search')).toEqual(['getByPlaceholder(Search, {})']);
+    expect(build('text=/^Welcome/i')).toEqual(['getByText(/^Welcome/i, {})']);
+    expect(build('testid="save-btn"')).toEqual(['getByTestId(save-btn)']);
+    expect(build("xpath=//li[1]")).toEqual(['locator(xpath=//li[1])']);
+    expect(build("//li[1]")).toEqual(['locator(xpath=//li[1])']);
+    expect(build('css=#save')).toEqual(['locator(#save)']);
+    expect(build('#save')).toEqual(['locator(#save)']);
+  });
+
+  test('chained steps scope each call inside the previous one', () => {
+    expect(build('role=dialog name="Edit user" >> label="Email"')).toEqual([
+      'getByRole(dialog, {"name":"Edit user","exact":true})',
+      'getByLabel(Email, {"exact":true})',
+    ]);
   });
 });
 
