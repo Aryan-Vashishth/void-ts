@@ -195,12 +195,16 @@ accepting it; it saves the re-derivation, not the judgement call.
 
 ### 5. Resolve the click path from the nav map, and write back what you learn
 
-The nav map lives in the **test repo** at `docs/nav-map.md`, not in this skill. It is
-living, committed, shared data; the skill carries only the format and the rules
-(`references/nav-map-template.md`).
+The nav map lives in the **test repo**, not in this skill. It is living, committed, shared
+data; the skill carries only the format and the rules (`references/nav-map-template.md`).
 
-It grows large quickly. Never read it whole: grep for `#### flow: <name>` (or a route or
-label), read only that section, and use the named flow. Do not invent selectors or URLs.
+It is an index plus one file per app area. Read `docs/nav-map.md` (the index, short), then
+open only the area file you need under `docs/nav-map/`, or grep that folder for
+`#### flow: <name>` (or a route or label). Read only the matching entry and use the named
+flow. Never read every sub-map. Do not invent selectors or URLs. Quirks, login and API
+endpoints have their own files (`_environment.md`, `_auth.md`, `_api.md`), and an area's
+screen manuals (`docs/nav-map/screens/<screen>.md`: annotated screenshot, numbered
+components, what each does) show what is on a screen before you explore it live.
 
 **If the flow is missing, capture it and write it back.** This is not optional: it is how
 the map becomes shared knowledge instead of one person's notes:
@@ -216,8 +220,9 @@ For a single region you need locators from, `saveAriaSnapshot(region, name)`
 (`utils/helpers/ariaSnapshot.ts`) on just that dialog or grid is cheaper than a full-page
 dump.
 
-Walk the flow, take the locators, and add an entry to `docs/nav-map.md` in the documented
-format. Mark it `unverified` until a test using it passes, then flip it to `verified` citing
+Walk the flow, take the locators, and add an entry to the area's file under `docs/nav-map/`
+in the documented format (a new area gets its own file and a row in the `docs/nav-map.md`
+index). Mark it `unverified` until a test using it passes, then flip it to `verified` citing
 that run: `verified (<date>, <env>, docs/runs/<stamp>.json)` (see
 `references/nav-map-template.md`).
 
@@ -574,7 +579,8 @@ from the team's shared secret store. Never in the repo, never in chat.
   when someone asks to change how runs behave.
 - `references/acceptance-criteria-template.md`: the format product writes AC in. Point at it
   when a ticket is too thin, and use it as the shape for reconstructed AC.
-- `references/nav-map-template.md`: format and rules for `docs/nav-map.md` in the test repo.
+- `references/nav-map-template.md`: layout (index plus per-area sub-maps), entry format,
+  screen manuals and rules for the nav map in the test repo.
   Read when creating the map, adding a flow, or marking one verified.
 - `docs/coverage/README.md`: schema for the per-ticket coverage record written in step 9.
   Read before writing one for the first time.

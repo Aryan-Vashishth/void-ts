@@ -63,7 +63,7 @@ Conventions every page object follows:
   in a page object bypass both. A secret going into a field `this.ui.fill` won't recognise
   as secret (not `type=password`, name not matching `SECRET_FIELD`) goes through
   `fillSecret` from the same helper file, never a raw `fill()`; see "Secrets" in SKILL.md.
-- **Doc-comment the screen** with its `docs/nav-map.md` flow name, and note any locator
+- **Doc-comment the screen** with its nav-map flow name and sub-map file, and note any locator
   that is a CSS fallback because the element has no accessible name or test id.
 
 **Adding a page object:** create `pages/appPages/<Screen>Page.ts` extending `BasePage`; if it
@@ -248,7 +248,7 @@ under `playwright/.auth/<TEST_ENV>/<persona>.json`. Since every project collects
 
 ```ts
 test.beforeEach(({}, testInfo) => {
-  test.skip(testInfo.project.name !== 'admin', 'Admin-only flow, see docs/nav-map.md.');
+  test.skip(testInfo.project.name !== 'admin', 'Admin-only flow, see the nav map.');
 });
 ```
 
@@ -284,7 +284,7 @@ rules: `references/setup.md`.
 ## Nav map
 
 Every spec that walks a real UI flow names the flows it uses in its header comment:
-`// See docs/nav-map.md, flow: edit-profile.` The map is the single source of truth for how
+`// See docs/nav-map/profile.md, flow: edit-profile.` The map is the single source of truth for how
 to get somewhere in the app; a spec that silently re-derives its own click path drifts from
 every other spec using the same flow. Entry format and the Status rules:
 `references/nav-map-template.md`. If a flow no longer matches the app, fix the map in the
@@ -335,7 +335,7 @@ import { test, expect } from '../../fixtures/pageFixtures';
 import { requireEnv } from '../../fixtures/envData';
 
 /**
- * See docs/nav-map.md, flow: edit-profile.
+ * See docs/nav-map/profile.md, flow: edit-profile.
  *
  * Read-only: opens the Edit Profile dialog and asserts on it, never clicks Save.
  * The account comes from QA_PROFILE_ACCOUNT.
@@ -344,7 +344,7 @@ test.describe('Profile: edit dialog', () => {
   let account: string;
 
   test.beforeEach(({}, testInfo) => {
-    test.skip(testInfo.project.name !== 'user', 'User-only flow, see docs/nav-map.md.');
+    test.skip(testInfo.project.name !== 'user', 'User-only flow, see the nav map.');
     account = requireEnv('QA_PROFILE_ACCOUNT');   // after the skip, so other personas never need the key
   });
 

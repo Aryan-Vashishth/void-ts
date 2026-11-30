@@ -60,7 +60,10 @@ fixtures/                       pageFixtures.ts (test/expect), envData.ts (requi
 core/                           elements, actions, locators (registry, discovery), runtime (VoidApp, PlaywrightHelper)
 utils/                          helpers (ariaSnapshot, safely), wait, timeouts,
                                 generators (Faker), auth, otp
-docs/nav-map.md                 shared click paths, unverified/verified
+docs/nav-map.md                 nav map index: one row per area sub-map
+docs/nav-map/                   per-area flows (unverified/verified), _environment, _auth, _api,
+                                screens/ (generated screen manuals)
+docs/decisions/                 architecture decision records
 docs/coverage/<TICKET>.json     per-ticket AC coverage records
 docs/runs/<stamp>.json          one record per test run
 docs/test-plans/                optional confirmed test plans

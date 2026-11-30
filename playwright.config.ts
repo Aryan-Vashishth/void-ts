@@ -116,6 +116,10 @@ export default defineConfig({
   // Fail the run if someone commits a test.only.
   forbidOnly: !!process.env.CI,
 
+  // Screen-manual specs (tagged @manual) rewrite docs/nav-map/screens/, so they run only when
+  // asked for: `npm run manuals` sets QA_MANUALS=1 and greps them (docs/decisions/0015).
+  grepInvert: process.env.QA_MANUALS === '1' ? undefined : /@manual/,
+
   // One retry locally to tell a real failure from a blip; two in CI.
   retries: process.env.CI ? 2 : 1,
 

@@ -29,6 +29,8 @@ export abstract class UIElement<P extends readonly Param[] = readonly Param[]> {
   path = '';
   /** Values for the locator template's `{n}` placeholders, set by `with()`. */
   args: readonly Param[] = [];
+  /** What the element does for the user, for screen manuals. Set with `describedAs()`. */
+  description = '';
 
   /** The constant's own name, e.g. "LOGIN_BUTTON". */
   get name(): string {
@@ -63,10 +65,25 @@ export abstract class UIElement<P extends readonly Param[] = readonly Param[]> {
     return new AttributeQuery(this, name);
   }
 
+  /**
+   * A copy of this element carrying what it does for the user, written in the page definition
+   * so screen manuals (utils/manual/) are generated from code, never maintained by hand:
+   *
+   *   LOGIN_BUTTON: clickable().describedAs('Signs in with the entered username and password'),
+   */
+  describedAs(description: string): this {
+    return this.copyWith({ description });
+  }
+
   /** A copy of this element bound to `args`. Capabilities expose it typed as `with(...args: P)`. */
   protected bindArgs<T extends UIElement<any>>(args: readonly Param[]): T {
-    const copy = Object.create(Object.getPrototypeOf(this)) as T;
-    Object.assign(copy, this, { args });
+    return this.copyWith({ args }) as unknown as T;
+  }
+
+  /** Elements are values: changes produce a copy of the same capability class. */
+  private copyWith(changes: Partial<Pick<UIElement<any>, 'args' | 'description'>>): this {
+    const copy = Object.create(Object.getPrototypeOf(this)) as this;
+    Object.assign(copy, this, changes);
     return copy;
   }
 }

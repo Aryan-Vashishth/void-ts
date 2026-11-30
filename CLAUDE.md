@@ -44,10 +44,14 @@ has moved to `test-results-archive/<stamp>/`. Remove the call once the page obje
 
 ## Nav map
 
-`docs/nav-map.md` grows large. Never read it whole. Grep for `#### flow: <name>` (or a route or
-label), then read only that section with offset/limit. The `### Environment quirks` and
-`### Auth` sections at the top cover environment-wide gotchas, login and OTP. Add or update a
-flow whenever you discover one, so the next ticket doesn't explore it live again.
+`docs/nav-map.md` is a short index; the flows live in one file per app area under
+`docs/nav-map/`. Read the index, then open only the area you need, or grep `docs/nav-map/` for
+`#### flow: <name>` (or a route or label) and read only that entry. Never read every sub-map.
+`_environment.md`, `_auth.md` and `_api.md` cover environment-wide gotchas, login/OTP and
+endpoints. `docs/nav-map/screens/` holds generated screen manuals (annotated screenshot plus
+what each numbered element does; `npm run manuals`). Add or update a flow whenever you
+discover one, so the next ticket doesn't explore it live again; a new area gets a file and an
+index row. Format: `.claude/skills/qa-playwright/references/nav-map-template.md`.
 
 ## Conventions
 
@@ -125,4 +129,4 @@ Edit these, in this order (details in `.claude/skills/qa-playwright/references/s
 4. `utils/otp/otpFetcher.ts`: only if you want automatic OTP (`OTP_MODE=auto`; ships with a
    Mailsac provider using `MAILSAC_API_KEY` from `env/secrets.env`).
 5. The "App-specific rules" section of `.claude/skills/qa-playwright/SKILL.md`.
-6. The `### Environment quirks` and `### Auth` sections of `docs/nav-map.md`.
+6. `docs/nav-map/_environment.md` and `docs/nav-map/_auth.md`.

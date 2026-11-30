@@ -24,6 +24,7 @@ import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { info, warn, error } from '@void.01/advanced-logger';
+import { NavMap, NAV_MAP_DIR, NAV_MAP_INDEX } from './nav-map.cjs';
 
 const REPO_ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 // Per-environment keys are documented in every env/env.<name>.example (listed from HEAD below).
@@ -38,7 +39,6 @@ const CODE_PATHS = ['tests', 'pages', 'utils', 'fixtures', 'scripts', ...CONFIG_
 // Fixtures Playwright provides itself. A fixtures file may override one (pageFixtures' `page`).
 const BUILTIN_FIXTURES = new Set(['page', 'context', 'browser', 'browserName', 'request', 'storageState', 'baseURL', 'contextOptions']);
 const STAMP = /\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z/g;
-const FLOW_HEADING = /^#{3,4} flow: (.+?)\s*$/gm;
 const isRunRecord = (f) => /^docs\/runs\/.+\.json$/.test(f);
 // A ticket key in a spec name or test title. Jira style (ABC-123) unless QA_TICKET_PATTERN gives
 // another regex source, e.g. QA_TICKET_PATTERN='#\d+' for GitHub issues.
@@ -109,6 +109,11 @@ function readHead(rel) {
   return blobCache.get(rel);
 }
 
+/** The nav map (index and every sub-map) as committed at HEAD. */
+function navMapAtHead() {
+  return new NavMap(new Map([...headFiles].filter(NavMap.isNavMapPath).map((p) => [p, readHead(p) ?? ''])));
+}
+
 /** Lines added on the branch, by file: { 'tests/x.spec.ts': ['line', ...] }. */
 function addedLines(base, pathspecs) {
   const out = {};
@@ -141,7 +146,7 @@ const uncommittedCode = lines(git(['status', '--porcelain', '--', ...CODE_PATHS]
 const addedRecords = addedFiles.filter(isRunRecord);
 preloadBlobs([
   ...listHead('tests/'), ...listHead('pages/'), ...listHead('utils/'), ...listHead('fixtures/'),
-  ...listHead('env/'), ...listHead('docs/coverage/'), 'docs/nav-map.md', ...addedRecords,
+  ...listHead('env/'), ...listHead('docs/coverage/'), ...[...headFiles].filter(NavMap.isNavMapPath), ...addedRecords,
 ].filter((f) => headFiles.has(f)));
 
 let prBody = null;
@@ -212,7 +217,7 @@ const records = addedRecords
 {
   const check = 'run records';
   const coverageText = listHead('docs/coverage/').filter((f) => f.endsWith('.json')).map((f) => readHead(f)).join('\n');
-  const citingText = [readHead('docs/nav-map.md') ?? '', coverageText, prBody ?? ''].join('\n');
+  const citingText = [navMapAtHead().text, coverageText, prBody ?? ''].join('\n');
 
   for (const r of records) {
     if (citingText.includes(r.stamp)) continue;
@@ -221,7 +226,7 @@ const records = addedRecords
   }
   // Cited on this branch (or in the PR body) but not in the commit.
   const citedNow = new Set([
-    ...Object.values(addedLines(mergeBase, ['docs/nav-map.md', 'docs/coverage'])).flat().join('\n').matchAll(STAMP),
+    ...Object.values(addedLines(mergeBase, [NAV_MAP_INDEX, NAV_MAP_DIR, 'docs/coverage'])).flat().join('\n').matchAll(STAMP),
     ...(prBody ?? '').matchAll(STAMP),
   ].map((m) => m[0]));
   for (const stamp of citedNow) {
@@ -490,14 +495,22 @@ const testsRun = (record, spec) => (record.tests ?? []).filter((t) => executed(t
   }
 }
 
-// ---------- 4. nav map lost nothing ----------
+// ---------- 4. nav map lost nothing, and stays navigable ----------
+// The map is an index plus one file per area (scripts/nav-map.cjs). A flow may move between
+// files; it must not disappear, be defined twice, or sit in a sub-map grown too long to open.
 {
   const check = 'nav map';
-  const flows = (text) => new Set([...(text ?? '').matchAll(FLOW_HEADING)].map((m) => m[1]));
-  const before = flows(readAt(mergeBase, 'docs/nav-map.md'));
-  const after = flows(readHead('docs/nav-map.md'));
+  const head = navMapAtHead();
+  const before = NavMap.atRef((args) => git(args, { allowFail: true }), mergeBase).flowNames();
+  const after = head.flowNames();
   for (const flow of before) {
-    if (!after.has(flow)) fail(check, `flow "${flow}" was in docs/nav-map.md on main and is gone (a merge that took one side?). If you renamed it, say so in the PR.`);
+    if (!after.has(flow)) fail(check, `flow "${flow}" was in the nav map on main and is gone (a merge that took one side?). If you renamed it, say so in the PR.`);
+  }
+  for (const { name, files } of head.duplicateFlows()) {
+    fail(check, `flow "${name}" is defined in more than one place (${files.join(', ')}); keep one entry and extend it`);
+  }
+  for (const { file, lines: count } of head.oversized()) {
+    note(check, `${file} has ${count} lines; split it into narrower areas and list each in ${NAV_MAP_INDEX}`);
   }
 }
 

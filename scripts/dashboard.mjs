@@ -1,5 +1,5 @@
 /**
- * Generates docs/dashboard/index.html from git history, docs/nav-map.md, tests/, and the
+ * Generates docs/dashboard/index.html from git history, the nav map (index and sub-maps), tests/, and the
  * two committed record types (docs/coverage/*.json, docs/runs/*.json), then opens it.
  *
  * Numbers are grouped by calendar month: the last QA_DASHBOARD_MONTHS months (default 6),
@@ -14,10 +14,10 @@ import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { info } from '@void.01/advanced-logger';
+import { NavMap, NAV_MAP_DIR, NAV_MAP_INDEX } from './nav-map.cjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, '..');
-const NAV_MAP_REL = 'docs/nav-map.md';
 const TESTS_REL = 'tests';
 const COVERAGE_DIR = path.join(REPO_ROOT, 'docs', 'coverage');
 const RUNS_DIR = path.join(REPO_ROOT, 'docs', 'runs');
@@ -157,7 +157,7 @@ function layerSplitAt(sha, files) {
 
 function getSnapshotAt(sha) {
   if (snapshotCache.has(sha)) return snapshotCache.get(sha);
-  const navMap = navMapSummary(parseNavMap(git(['show', `${sha}:${NAV_MAP_REL}`]) || ''));
+  const navMap = navMapSummary(parseNavMap(NavMap.atRef(git, sha).text));
   const layer = layerSplitAt(sha, listSpecFilesAt(sha));
   const snap = { navMap, layer };
   snapshotCache.set(sha, snap);
@@ -871,7 +871,7 @@ function buildKpiDefs(data) {
         meaning: 'Share of tests hitting the API directly rather than driving the UI, at month end.',
         good: 'API share rising as criteria that need no browser move to the cheaper layer.' },
       { name: 'Nav Map Verified Ratio', unit: 'percent', metric: m.navVerified,
-        meaning: 'Of the flows documented in docs/nav-map.md, the share proven by a passing test, at month end.',
+        meaning: 'Of the flows documented in the nav map, the share proven by a passing test, at month end.',
         good: 'Trending up; new flows verified soon after they are captured.' },
     ],
   };
@@ -1100,7 +1100,7 @@ ${renderNav()}
     `<h3 class="sub-head">Coverage records</h3>${renderCoverageTable(data.coverageRecords)}`)}
 
   <div class="page-footer">
-    Built from <code>docs/runs</code>, <code>docs/coverage</code>, <code>${escapeHtml(NAV_MAP_REL)}</code> and git history at <code>${escapeHtml(REF)}</code>.
+    Built from <code>docs/runs</code>, <code>docs/coverage</code>, <code>${escapeHtml(NAV_MAP_INDEX)}</code> (and <code>${escapeHtml(NAV_MAP_DIR)}/</code>) and git history at <code>${escapeHtml(REF)}</code>.
   </div>
 </div>
 ${TOOLTIP_SCRIPT}

@@ -31,6 +31,8 @@ old one and set the old one's status to `Superseded by NNNN`; never rewrite hist
 | [0011](0011-registry-sync-preserves-comments.md) | Registry sync preserves hand-written comments | Accepted |
 | [0012](0012-logging-at-every-level.md) | Logging at every level through advanced-logger | Accepted |
 | [0013](0013-engineering-standards.md) | Engineering standards: readable, nothing hardcoded, managed packages | Accepted |
+| [0014](0014-nav-map-is-an-index.md) | The nav map is an index of per-area sub-maps | Accepted |
+| [0015](0015-screen-manuals.md) | Screen manuals are generated from page definitions | Accepted |
 
 ## Template
 

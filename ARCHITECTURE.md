@@ -2,7 +2,7 @@
 
 How the framework is built: configuration, personas, authentication, the interaction layer,
 logging, run records, and tooling. It covers the framework only. What the application under
-test does lives in `docs/nav-map.md`, the specs, and the `qa-playwright` skill. Each section
+test does lives in the nav map (`docs/nav-map.md` and `docs/nav-map/`), the specs, and the `qa-playwright` skill. Each section
 stands alone; read only the one you need.
 
 It runs against an already-deployed environment and never builds, starts, or seeds the
@@ -259,10 +259,31 @@ other than `HEAD`).
 
 ## 11. Nav map
 
-`docs/nav-map.md` is the shared, committed record of how to reach each screen: one
+The nav map is the shared, committed record of how to reach each screen: one
 `#### flow: <name>` entry per outcome, `unverified` until a passing run is cited. Specs name
 the flows they use in their header comment. Format and rules:
 `.claude/skills/qa-playwright/references/nav-map-template.md`.
+
+It is an index plus sub-maps (`docs/decisions/0014`), so a reader opens one area, never the
+whole map:
+
+```
+docs/nav-map.md                 index: one row per sub-map
+docs/nav-map/_environment.md    quirks        docs/nav-map/_auth.md   login, OTP
+docs/nav-map/_api.md            endpoints     docs/nav-map/<area>.md  one app area's flows
+docs/nav-map/screens/           screen manuals: <screen>.png + <screen>.md (generated)
+```
+
+`scripts/nav-map.cjs` (`NavMap`) is the only code that knows this layout: `npm run check` uses
+it to fail a lost or duplicated flow and warn on a sub-map over 400 lines, the dashboard to
+count flows at each month's commit. `tests/unit/navMap.spec.ts` fails when a sub-map is missing
+from the index.
+
+**Screen manuals** (`docs/decisions/0015`): `ScreenManual` (`utils/manual/`) numbers every
+element of an element-API page definition that is on screen, screenshots it with the badges,
+and writes a legend (`ScreenLegend`) of number, element, type and the element's
+`describedAs()` text. Specs tagged `@manual` run only with `npm run manuals` (`QA_MANUALS=1`;
+`grepInvert` keeps them out of every other run).
 
 ---
 

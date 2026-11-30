@@ -32,8 +32,11 @@ core/                             v
   errors.ts   VoidError and its subclasses
 
 utils/        app-agnostic helpers that are not part of the core: waits, timeouts,
-              ariaSnapshot (debug aid), safely, faker, auth, otp
-scripts/      CLIs and Node tooling (env, personas, locators, discover, run-recorder, check)
+              ariaSnapshot (debug aid), safely, faker, auth, otp,
+              manual/ (ScreenManual, ScreenLegend: generated screen manuals)
+scripts/      CLIs and Node tooling (env, personas, locators, discover, run-recorder, check,
+              nav-map.cjs: the one reader of the nav map's index + sub-map layout)
+docs/         nav-map.md (index) + nav-map/ (per-area sub-maps, screens/), decisions/ (ADRs)
 ```
 
 Dependency rules (tested in `tests/unit/architecture.spec.ts`): `core/` imports nothing
@@ -65,3 +68,6 @@ spec:  await app.run(LoginForm.Buttons.LOGIN_BUTTON.click())
 | An interaction primitive | A method on `PlaywrightHelper` that logs with the right category at info and the locator at debug | Calling `locator.click()` from an action |
 | A boundary | A rule in `tests/unit/architecture.spec.ts`, shown to catch a synthetic violation | A comment asking people to remember |
 | A decision | `docs/decisions/NNNN-*.md` and its index row | A paragraph in a PR body only |
+| What an element does | `.describedAs('...')` on it in the page definition (feeds screen manuals) | A hand-edited legend |
+| A screen manual | A `@manual` spec calling `new ScreenManual(app).capture(Page, { screen })`, `npm run manuals`, link it from the area sub-map | A hand-annotated screenshot |
+| A nav-map area | `docs/nav-map/<area>.md` plus its row in the `docs/nav-map.md` index | New flows appended to the index |

@@ -34,7 +34,7 @@ This repo is the starter. To point it at a new application:
 | `pages/appPages/LoginPage.ts` | the login form's locators (email, password, submit, OTP field). |
 | `utils/otp/otpFetcher.ts` | only if you want automatic OTP; ships with a Mailsac provider. |
 | `.claude/skills/qa-playwright/SKILL.md` | the "App-specific rules" section. |
-| `docs/nav-map.md` | the `### Environment quirks` and `### Auth` sections, then flows as you capture them. |
+| `docs/nav-map/_environment.md`, `docs/nav-map/_auth.md` | the environment quirks and how login works; then one `docs/nav-map/<area>.md` per app area as you capture flows, each listed in the `docs/nav-map.md` index. |
 
 ### A3. Create the persona accounts
 
@@ -122,7 +122,7 @@ That is enough: the skill triggers on a ticket key plus a testing verb. What hap
 3. Proposes a test plan: **check this before saying go**, it is the cheapest place to catch a
    misread
 4. Searches for existing specs covering the area and extends them rather than duplicating
-5. Writes or updates the spec, using `docs/nav-map.md` for click paths, and writes any newly
+5. Writes or updates the spec, using the nav map (`docs/nav-map.md` index, then the area's sub-map) for click paths, and writes any newly
    captured path back into the map
 6. Runs it against the configured environment
 7. Serves the HTML report on localhost and hands you a coverage table

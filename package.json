@@ -15,6 +15,7 @@
     "test:smoke": "cross-env QA_PROFILE=fast playwright test --grep @smoke",
     "test:unit": "cross-env QA_PROFILE=fast QA_OFFLINE=1 playwright test --project=unit",
     "test:examples": "cross-env QA_EXAMPLES=1 QA_PROFILE=fast playwright test --project=examples",
+    "manuals": "cross-env QA_MANUALS=1 QA_PROFILE=fast playwright test --grep @manual",
     "auth": "playwright test --project=setup",
     "auth:adhoc": "node scripts/codegen.mjs --save-storage=adhoc",
     "codegen": "node scripts/codegen.mjs",

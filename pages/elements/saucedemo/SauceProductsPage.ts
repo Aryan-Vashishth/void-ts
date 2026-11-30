@@ -10,20 +10,20 @@ import { definePage } from '../../../core/elements/definePage';
 export const SauceProductsPage = definePage('SauceProductsPage', {
   Header: {
     Labels: {
-      PAGE_TITLE: readOnly(),
-      CART_BADGE: readOnly(),
+      PAGE_TITLE: readOnly().describedAs('Names the current section of the shop'),
+      CART_BADGE: readOnly().describedAs('How many items are in the cart; hidden when it is empty'),
     },
     Buttons: {
-      CART_LINK: clickable(),
+      CART_LINK: clickable().describedAs('Opens the cart'),
     },
   },
   Inventory: {
-    ITEM_NAMES: listable(),
-    ITEM_PRICES: listable(),
-    ADD_TO_CART: clickable<[slug: string]>(),
-    SORT_ORDER: selectable(),
+    ITEM_NAMES: listable().describedAs('Product names, in the current sort order'),
+    ITEM_PRICES: listable().describedAs('Product prices, in the same order as the names'),
+    ADD_TO_CART: clickable<[slug: string]>().describedAs("Adds that product to the cart; becomes 'Remove' once added"),
+    SORT_ORDER: selectable().describedAs('Sorts the products by name or price'),
   },
   SideMenu: {
-    MENU: dropdown(),
+    MENU: dropdown().describedAs('Opens the side menu: all items, about, logout, reset app state'),
   },
 });

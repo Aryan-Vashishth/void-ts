@@ -28,6 +28,13 @@ export const LoginPage = definePage('LoginPage', {
 Groups are PascalCase, elements UPPER_SNAKE (enforced). The path is the registry key, so a
 rename shows up as a missing key plus an orphan in the sync report.
 
+An element can say what it does for the user, which screen manuals print beside its number
+(`docs/decisions/0015`):
+
+```ts
+LOGIN_BUTTON: clickable().describedAs('Signs in with the entered username and password'),
+```
+
 | Capability | Roles (registry keys) | Actions / queries |
 |---|---|---|
 | `clickable()` | TRIGGER | `click()`, `hover()` |
@@ -142,6 +149,14 @@ escape hatch, for Playwright's retrying `expect` (`docs/decisions/0006`).
 
 Working example: `tests/examples/saucedemo-elements.spec.ts` (run `npm run test:examples`).
 Unit tests (actions, queries, registry, grammar, architecture rules): `npm run test:unit`.
+
+## 5. Screen manuals
+
+`new ScreenManual(app).capture(LoginPage, { screen: 'login', title: 'Sign in' })` numbers every
+element of the page that is on screen, screenshots it with the badges and writes
+`docs/nav-map/screens/login.png` plus a legend `login.md` (number, element, type, what it
+does). Put such calls in specs tagged `@manual`; `npm run manuals` runs only those. Example:
+`tests/examples/saucedemo-manual.spec.ts`.
 
 ## How it differs from void (Java)
 
