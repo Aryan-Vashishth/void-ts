@@ -1,4 +1,20 @@
-import { Action, Query } from './actions';
+import {
+  AllTextsQuery,
+  AppendAction,
+  CheckedQuery,
+  ClearAction,
+  ClickAction,
+  CountQuery,
+  HoverAction,
+  PressAction,
+  SelectNativeAction,
+  SelectOptionAction,
+  SetCheckedAction,
+  TextQuery,
+  TypeAction,
+  type Action,
+  type Query,
+} from '../actions';
 import { ElementRole } from './roles';
 import { UIElement, type Param } from './UIElement';
 
@@ -10,7 +26,8 @@ import { UIElement, type Param } from './UIElement';
  *
  * Declare elements with the factory functions at the bottom, inside definePage().
  * To add a capability: a class extending UIElement with its roles, its actions/queries, and
- * `with()`; a factory; and the action's execution in core/runtime/VoidApp.ts.
+ * `with()`, plus a factory. A new kind of action is a new class in core/actions/ that performs
+ * itself; the runtime never changes.
  */
 
 type Unbound<P extends readonly Param[]> = P;
@@ -20,10 +37,10 @@ export class ClickableElement<P extends readonly Param[] = []> extends UIElement
   readonly roles = [ElementRole.TRIGGER] as const;
 
   click(this: ClickableElement<[]>): Action {
-    return new Action('click', this);
+    return new ClickAction(this);
   }
   hover(this: ClickableElement<[]>): Action {
-    return new Action('hover', this);
+    return new HoverAction(this);
   }
   with(...args: Unbound<P>): ClickableElement<[]> {
     return this.bindArgs(args);
@@ -36,21 +53,21 @@ export class TypeableElement<P extends readonly Param[] = []> extends UIElement<
 
   /** Replaces the field's content. */
   type(this: TypeableElement<[]>, text: string): Action {
-    return new Action('type', this, text);
+    return new TypeAction(this, text);
   }
   /** Adds to the end of the field's content. */
   append(this: TypeableElement<[]>, text: string): Action {
-    return new Action('append', this, text);
+    return new AppendAction(this, text);
   }
   clear(this: TypeableElement<[]>): Action {
-    return new Action('clear', this);
+    return new ClearAction(this);
   }
   /** Presses a key in the field, e.g. "Enter". */
   press(this: TypeableElement<[]>, key: string): Action {
-    return new Action('press', this, key);
+    return new PressAction(this, key);
   }
   value(this: TypeableElement<[]>): Query<string> {
-    return new Query<string>('text', this);
+    return new TextQuery(this);
   }
   with(...args: Unbound<P>): TypeableElement<[]> {
     return this.bindArgs(args);
@@ -62,7 +79,7 @@ export class ReadOnlyElement<P extends readonly Param[] = []> extends UIElement<
   readonly roles = [ElementRole.TEXT] as const;
 
   getText(this: ReadOnlyElement<[]>): Query<string> {
-    return new Query<string>('text', this);
+    return new TextQuery(this);
   }
   with(...args: Unbound<P>): ReadOnlyElement<[]> {
     return this.bindArgs(args);
@@ -74,13 +91,13 @@ export class CheckableElement<P extends readonly Param[] = []> extends UIElement
   readonly roles = [ElementRole.INPUT] as const;
 
   check(this: CheckableElement<[]>): Action {
-    return new Action('check', this);
+    return new SetCheckedAction(this, true);
   }
   uncheck(this: CheckableElement<[]>): Action {
-    return new Action('uncheck', this);
+    return new SetCheckedAction(this, false);
   }
   isChecked(this: CheckableElement<[]>): Query<boolean> {
-    return new Query<boolean>('checked', this);
+    return new CheckedQuery(this);
   }
   with(...args: Unbound<P>): CheckableElement<[]> {
     return this.bindArgs(args);
@@ -93,7 +110,7 @@ export class SelectableElement<P extends readonly Param[] = []> extends UIElemen
   readonly roles = [ElementRole.INPUT] as const;
 
   select(this: SelectableElement<[]>, label: string): Action {
-    return new Action('selectNative', this, label);
+    return new SelectNativeAction(this, label);
   }
   with(...args: Unbound<P>): SelectableElement<[]> {
     return this.bindArgs(args);
@@ -110,7 +127,7 @@ export class DropdownElement<P extends readonly Param[] = []> extends UIElement<
 
   /** Opens the control and picks the option whose text is exactly `option`. */
   select(this: DropdownElement<[]>, option: string): Action {
-    return new Action('selectOption', this, option);
+    return new SelectOptionAction(this, option);
   }
   with(...args: Unbound<P>): DropdownElement<[]> {
     return this.bindArgs(args);
@@ -123,10 +140,10 @@ export class ListableElement<P extends readonly Param[] = []> extends UIElement<
   readonly roles = [ElementRole.LIST] as const;
 
   allTexts(this: ListableElement<[]>): Query<string[]> {
-    return new Query<string[]>('allTexts', this);
+    return new AllTextsQuery(this);
   }
   count(this: ListableElement<[]>): Query<number> {
-    return new Query<number>('count', this);
+    return new CountQuery(this);
   }
   with(...args: Unbound<P>): ListableElement<[]> {
     return this.bindArgs(args);

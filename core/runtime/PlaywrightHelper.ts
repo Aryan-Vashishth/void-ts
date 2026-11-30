@@ -143,6 +143,27 @@ export class PlaywrightHelper {
     await locator.hover(hoverOptions);
   }
 
+  /**
+   * Sets a checkbox or radio to `checked`. Playwright clicks only when the state differs and
+   * then verifies the new state, so this is idempotent and fails if the control didn't change.
+   */
+  async setChecked(locator: Locator, checked: boolean, options: Labelled = {}): Promise<void> {
+    await this.logBreadcrumbIfChanged();
+    await this.highlightIfWatching(locator);
+    info.checkbox(`${checked ? 'Check' : 'Uncheck'}: ${describe(locator, options.label)}`);
+    debug.checkbox(`${locator.toString()} -> ${checked}`);
+    await locator.setChecked(checked);
+  }
+
+  /** Empties a text field. Logged as a clear, not as an input of an empty value. */
+  async clear(locator: Locator, options: Labelled = {}): Promise<void> {
+    await this.logBreadcrumbIfChanged();
+    await this.highlightIfWatching(locator);
+    info.clear(`Clear: ${describe(locator, options.label)}`);
+    debug.clear(locator.toString());
+    await locator.clear();
+  }
+
   /** Moves the pointer to a page position, e.g. off a component so its hover state resets. */
   async moveMouse(x: number, y: number): Promise<void> {
     info.hover(`Move mouse to (${x}, ${y})`);

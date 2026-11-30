@@ -8,7 +8,7 @@
  */
 import { info } from '@void.01/advanced-logger';
 import { test, expect } from '../../fixtures/pageFixtures';
-import { flow } from '../../core/elements/actions';
+import { flow } from '../../core/actions';
 import { SauceLoginPage } from '../../pages/elements/saucedemo/SauceLoginPage';
 import { SauceProductsPage } from '../../pages/elements/saucedemo/SauceProductsPage';
 

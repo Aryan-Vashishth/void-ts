@@ -105,7 +105,7 @@ correct, and a reviewer should prefer a test id.
 
 ```ts
 import { test, expect } from '../../fixtures/pageFixtures';
-import { flow } from '../../core/elements/actions';
+import { flow } from '../../core/actions';
 
 const signIn = (u: string, p: string) =>
   flow(USERNAME_FIELD.type(u), PASSWORD_FIELD.type(p), LOGIN_BUTTON.click());

@@ -1,4 +1,4 @@
-import { Query } from './actions';
+import { AttributeQuery, VisibleQuery, type Query } from '../actions/queries';
 import type { ElementRole } from './roles';
 
 /** A value substituted into a parameterized locator: `{0}`, `{1}`, ... */
@@ -56,11 +56,11 @@ export abstract class UIElement<P extends readonly Param[] = readonly Param[]> {
 
   // Queries every element supports, whatever its capability.
   isVisible(): Query<boolean> {
-    return new Query<boolean>('visible', this);
+    return new VisibleQuery(this);
   }
 
   attribute(name: string): Query<string | null> {
-    return new Query<string | null>('attribute', this, name);
+    return new AttributeQuery(this, name);
   }
 
   /** A copy of this element bound to `args`. Capabilities expose it typed as `with(...args: P)`. */
