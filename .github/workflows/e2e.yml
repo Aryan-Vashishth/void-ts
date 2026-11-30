@@ -53,6 +53,10 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # Fail fast, before a browser starts: types (including the element API contract in
+      # tests/types/) and a locator registry that matches the page definitions.
+      - run: npm run typecheck
+      - run: npm run locators -- --check
       - run: npx playwright install --with-deps chromium
 
       # Values reach the shell through env, never through ${{ }} inside `run:`, which would paste

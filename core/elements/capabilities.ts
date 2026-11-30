@@ -135,10 +135,13 @@ export class ListableElement<P extends readonly Param[] = []> extends UIElement<
 
 // ── Factories: what page definitions call. A type argument declares parameters:
 //    ADD_TO_CART: clickable<[slug: string]>()   ->  locator template uses {0}
-export const clickable = <P extends readonly Param[] = []>() => new ClickableElement<P>();
-export const typeable = <P extends readonly Param[] = []>() => new TypeableElement<P>();
-export const readOnly = <P extends readonly Param[] = []>() => new ReadOnlyElement<P>();
-export const checkable = <P extends readonly Param[] = []>() => new CheckableElement<P>();
-export const selectable = <P extends readonly Param[] = []>() => new SelectableElement<P>();
-export const dropdown = <P extends readonly Param[] = []>() => new DropdownElement<P>();
-export const listable = <P extends readonly Param[] = []>() => new ListableElement<P>();
+export const clickable = <P extends readonly Param[] = []>(): ClickableElement<NoInfer<P>> => new ClickableElement<P>();
+export const typeable = <P extends readonly Param[] = []>(): TypeableElement<NoInfer<P>> => new TypeableElement<P>();
+export const readOnly = <P extends readonly Param[] = []>(): ReadOnlyElement<NoInfer<P>> => new ReadOnlyElement<P>();
+export const checkable = <P extends readonly Param[] = []>(): CheckableElement<NoInfer<P>> => new CheckableElement<P>();
+export const selectable = <P extends readonly Param[] = []>(): SelectableElement<NoInfer<P>> => new SelectableElement<P>();
+export const dropdown = <P extends readonly Param[] = []>(): DropdownElement<NoInfer<P>> => new DropdownElement<P>();
+export const listable = <P extends readonly Param[] = []>(): ListableElement<NoInfer<P>> => new ListableElement<P>();
+// NoInfer on the return type matters: without it, a bare `clickable()` inside definePage's object
+// literal infers P from the contextual type (UIElement<any>) as `any`, which silently disables the
+// parameter checks. With it, P falls back to its default `[]` (tests/types/element-api.typecheck.ts).

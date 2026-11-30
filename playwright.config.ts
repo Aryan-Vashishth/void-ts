@@ -88,7 +88,8 @@ const personaUse = profiles.headless ? devices['Desktop Chrome'] : { ...desktopC
 const credentialPersonas = CREDENTIAL_ROLES.map((r: { name: string }) => r.name).filter((name: string) =>
   registeredPersonas.includes(name)
 );
-const adhocPersonas = (ADHOC_SLOTS as string[]).filter((slot) => registeredPersonas.includes(slot));
+const EXAMPLES_DIR = '**/examples/**';
+const adhocPersonas =(ADHOC_SLOTS as string[]).filter((slot) => registeredPersonas.includes(slot));
 
 export default defineConfig({
   testDir: './tests',
@@ -154,6 +155,7 @@ export default defineConfig({
     ...credentialPersonas.map((name: string) => ({
       name,
       dependencies: ['setup'],
+      testIgnore: EXAMPLES_DIR,
       use: { ...personaUse, storageState: `playwright/.auth/${TEST_ENV}/${name}.json` },
     })),
 
@@ -161,7 +163,16 @@ export default defineConfig({
     // no credentials to replay and no setup dependency. Registered only when the file exists.
     ...adhocPersonas.map((name) => ({
       name,
+      testIgnore: EXAMPLES_DIR,
       use: { ...personaUse, storageState: `playwright/.auth/${TEST_ENV}/${name}.json` },
     })),
+
+    // Framework examples against public demo apps (tests/examples/): no persona, no saved
+    // session, always registered. Run with --project=examples. Delete with the examples.
+    {
+      name: 'examples',
+      testMatch: /examples[\\/].*\.spec\.ts$/,
+      use: { ...personaUse },
+    },
   ],
 });

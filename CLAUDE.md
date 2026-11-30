@@ -66,6 +66,18 @@ flow whenever you discover one, so the next ticket doesn't explore it live again
 - Before opening or updating a PR, and when reviewing one, go through step 10 of the
   `qa-playwright` skill.
 
+## Element API (prototype, branch element-api)
+
+A void-style alternative to page objects, described in `docs/element-api.md`. Pages are typed
+element trees (`pages/elements/`), locators live in `pages/locators/<Page>/locators.properties`,
+and tests run actions through the `app` fixture. Rules when using it:
+
+- Never put a locator in code. Add the element to its page, run `npm run locators`, then fill
+  the new key's value in `locators.properties`. Never edit `locators.json`: it is generated.
+- Find values with `saveAriaSnapshot` on the region, and prefer `role=` / `label=` / `testid=`
+  over CSS and XPath (syntax in `core/locators/strategy.ts`).
+- `npm run locators -- --check` and `npm run typecheck` must both pass before a PR (CI runs them).
+
 ## Run records
 
 Every run writes `docs/runs/<stamp>.json`. Commit only the records a PR, coverage doc or nav-map

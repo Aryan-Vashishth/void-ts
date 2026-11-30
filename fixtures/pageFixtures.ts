@@ -1,5 +1,6 @@
 import { test as base } from '@void.01/advanced-logger/playwright';
 import { HomePage } from '../pages/appPages/HomePage';
+import { VoidApp } from '../core/runtime/VoidApp';
 
 /**
  * Fixture wiring for the page objects in pages/appPages/. Built on the logger's `test` (its
@@ -12,6 +13,8 @@ import { HomePage } from '../pages/appPages/HomePage';
  */
 type Pages = {
   homePage: HomePage;
+  /** Element API runtime for the test's page: app.run(EL.click()), app.read(EL.getText()), app.locate(EL). */
+  app: VoidApp;
 };
 
 /**
@@ -34,6 +37,9 @@ export const test = base.extend<Pages>({
 
   homePage: async ({ page }, use) => {
     await use(new HomePage(page));
+  },
+  app: async ({ page }, use) => {
+    await use(new VoidApp(page));
   },
 });
 
