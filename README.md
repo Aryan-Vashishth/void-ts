@@ -57,7 +57,8 @@ scripts/                        env.cjs, personas.cjs, codegen, run-recorder, pr
 tests/                          auth.setup.ts, ui/*.spec.ts, api/*.spec.ts
 pages/                          BasePage.ts, appPages/ (page objects)
 fixtures/                       pageFixtures.ts (test/expect), envData.ts (requireEnv)
-utils/                          helpers (PlaywrightHelper, ariaSnapshot, safely), wait, timeouts,
+core/                           elements, actions, locators (registry, discovery), runtime (VoidApp, PlaywrightHelper)
+utils/                          helpers (ariaSnapshot, safely), wait, timeouts,
                                 generators (Faker), auth, otp
 docs/nav-map.md                 shared click paths, unverified/verified
 docs/coverage/<TICKET>.json     per-ticket AC coverage records

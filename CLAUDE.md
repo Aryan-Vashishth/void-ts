@@ -55,7 +55,7 @@ flow whenever you discover one, so the next ticket doesn't explore it live again
   `pages/BasePage.ts`, wired through `fixtures/pageFixtures.ts`. No inline locators in specs.
   Feature assertions live in specs; a page object may `expect` only its own landmark after an
   action.
-- Page objects act through `this.ui` (`utils/helpers/PlaywrightHelper.ts`), never
+- Page objects act through `this.ui` (`core/runtime/PlaywrightHelper.ts`), never
   `locator.click()/fill()` or `page.goto()` directly. No fixed sleeps: wait on a condition.
 - One spec file per feature area, not per ticket. Shared helpers are `*.ts`, never `*.spec.ts`.
   Each spec's header comment names the nav-map flow(s) it relies on.

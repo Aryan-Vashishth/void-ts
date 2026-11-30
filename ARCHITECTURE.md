@@ -139,7 +139,7 @@ spec -> fixture (pageFixtures.ts) -> XxxPage extends BasePage -> this.ui: Playwr
   intent-level methods (`goto`, `open...`, `save...`). They make no feature assertions; they
   may `expect` only their own landmark after an action.
 
-**`utils/helpers/PlaywrightHelper.ts`** is the single gateway for user-style actions: `click`,
+**`core/runtime/PlaywrightHelper.ts`** is the single gateway for user-style actions: `click`,
 `fill`, `typeSequentially`, `press`, `openDropdown`, `selectOption`, `selectNativeOption`,
 `scrollIntoView`, `hover`, `navigate`, and a few more. Every action:
 

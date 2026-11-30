@@ -5,7 +5,7 @@ import type { ElementRole } from '../elements/roles';
 import type { UIElement } from '../elements/UIElement';
 import { registry as defaultRegistry, type LocatorRegistry } from '../locators/registry';
 import { parseLocator, toLocator } from '../locators/strategy';
-import { PlaywrightHelper } from '../../utils/helpers/PlaywrightHelper';
+import { PlaywrightHelper } from './PlaywrightHelper';
 
 /**
  * Executes element actions and queries against a Playwright page. Tests describe intent

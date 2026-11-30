@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { PlaywrightHelper } from '../utils/helpers/PlaywrightHelper';
+import { PlaywrightHelper } from '../core/runtime/PlaywrightHelper';
 
 /**
  * Shared base for page objects. Gives every page object the PlaywrightHelper (`this.ui`) so

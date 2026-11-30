@@ -259,7 +259,7 @@ strings.
 It is built on the logger's `test`, so per-test tagging, the `TEST START`/`TEST END` banners and
 the log attached on failure come with it. Don't merge the logger's `test` in again.
 
-**User actions go through `this.ui`** (`utils/helpers/PlaywrightHelper.ts`) in page objects:
+**User actions go through `this.ui`** (`core/runtime/PlaywrightHelper.ts`) in page objects:
 `click`, `openDropdown`, `selectOption`, `selectNativeOption`, `fill`, `typeSequentially`,
 `press`, `navigate`. Each one logs the action at INFO under its own label (`CLICK [>]`,
 `INPUT`, `DROPDOWN`, `NAVIGATE [=>]`), the locator and full value at DEBUG, masks passwords,

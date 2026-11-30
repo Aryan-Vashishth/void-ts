@@ -22,7 +22,7 @@ fixtures/
 └── envData.ts        # requireEnv(key) for per-environment data, see "Environment data"
 
 utils/
-├── helpers/          # PlaywrightHelper (this.ui), safely, ariaSnapshot
+├── helpers/          # safely, ariaSnapshot (PlaywrightHelper, `this.ui`, is core/runtime/)
 ├── wait/wait.ts      # loader/overlay/toast waits, see "Waiting"
 ├── timeouts.ts       # scaled() and shared timeout constants
 ├── generators/       # fakerUtils: synthetic names, emails, phones
@@ -57,7 +57,7 @@ Conventions every page object follows:
 - **Feature assertions belong in the spec.** A method may `expect` only its own landmark
   after an action (a heading, a URL, the dialog it opened) so it returns in a usable state.
   A method that opens a dialog returns the dialog and leaves the checks to the caller.
-- **Act through `this.ui`** (`utils/helpers/PlaywrightHelper.ts`): `this.ui.click`,
+- **Act through `this.ui`** (`core/runtime/PlaywrightHelper.ts`): `this.ui.click`,
   `fill`, `press`, `scrollIntoView`, `openDropdown`, `selectOption`, `navigate`. It logs
   every action and masks secrets. `this.page.keyboard`, `locator.press()` and `page.goto()`
   in a page object bypass both. A secret going into a field `this.ui.fill` won't recognise

@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { BasePage } from '../BasePage';
-import { fillSecret } from '../../utils/helpers/PlaywrightHelper';
+import { fillSecret } from '../../core/runtime/PlaywrightHelper';
 
 /**
  * The app's sign-in screen, and its optional one-time-code screen. ADAPT THIS FILE to your app:
