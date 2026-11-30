@@ -75,6 +75,15 @@ test.describe('parseLocator', () => {
     expect(() => parseLocator('role=Button name="x"')).toThrow(/bad role locator/);
     expect(() => parseLocator('  ')).toThrow(/empty/);
   });
+
+  test('rejects a mistyped prefix instead of treating it as CSS', () => {
+    expect(() => parseLocator('testId=submit')).toThrow(/unknown locator prefix "testId="/);
+    expect(() => parseLocator('lable="Email"')).toThrow(/unknown locator prefix "lable="/);
+    expect(() => parseLocator('role=dialog >> tesid=save')).toThrow(/unknown locator prefix "tesid="/);
+    // Real CSS with = inside brackets, and CSS that merely contains a word, still pass.
+    expect(parseLocator('input[name=q]')).toEqual([{ strategy: 'CSS', value: 'input[name=q]' }]);
+    expect(parseLocator('#login.primary')).toEqual([{ strategy: 'CSS', value: '#login.primary' }]);
+  });
 });
 
 test.describe('formatTemplate', () => {

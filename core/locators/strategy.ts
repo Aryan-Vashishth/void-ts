@@ -64,8 +64,15 @@ function parseStep(step: string): LocatorStep {
   if (step.startsWith('xpath=')) return { strategy: 'XPATH', value: step.slice(6) };
   if (/^\(*\.?\/\//.test(step)) return { strategy: 'XPATH', value: step };
   if (step.startsWith('css=')) return { strategy: 'CSS', value: step.slice(4) };
+  // A `word=` start is never valid CSS, so it is a mistyped prefix (`testId=`, `lable=`), not a
+  // selector. Falling through to CSS would pass --check and fail only at runtime with a
+  // selector error that hides the typo (void's I7 audit: `class=foo` silently became CSS).
+  const prefix = /^([a-z][\w-]*)=/i.exec(step);
+  if (prefix) throw new Error(`unknown locator prefix "${prefix[1]}=" in "${step}": use one of ${KNOWN_PREFIXES.join(', ')}`);
   return { strategy: 'CSS', value: step };
 }
+
+const KNOWN_PREFIXES = ['role=', 'label=', 'placeholder=', 'text=', 'testid=', 'xpath=', 'css='];
 
 function parseText(text: string): { match: string | RegExp; exact?: boolean } {
   const t = text.trim();
