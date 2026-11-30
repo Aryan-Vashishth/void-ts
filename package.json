@@ -1,0 +1,34 @@
+{
+  "name": "void-ts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "App-agnostic Playwright end-to-end framework with an LLM-driven (Claude Code) ticket-to-test workflow.",
+  "scripts": {
+    "test": "cross-env QA_PROFILE=standard playwright test",
+    "test:watch": "cross-env QA_PROFILE=watch playwright test --ui",
+    "test:headed": "cross-env QA_PROFILE=watch playwright test --headed",
+    "test:fast": "cross-env QA_PROFILE=fast playwright test",
+    "test:api": "cross-env QA_PROFILE=fast playwright test tests/api",
+    "test:smoke": "cross-env QA_PROFILE=fast playwright test --grep @smoke",
+    "auth": "playwright test --project=setup",
+    "auth:adhoc": "node scripts/codegen.mjs --save-storage=adhoc",
+    "codegen": "node scripts/codegen.mjs",
+    "dashboard": "node scripts/dashboard.mjs",
+    "check": "node scripts/pr-check.mjs",
+    "typecheck": "tsc --noEmit",
+    "report": "playwright show-report --port 0",
+    "debug": "playwright test --debug"
+  },
+  "devDependencies": {
+    "@faker-js/faker": "^10.6.0",
+    "@playwright/test": "^1.48.0",
+    "@types/node": "^22.0.0",
+    "cross-env": "^7.0.3",
+    "dotenv": "^16.4.5",
+    "jszip": "^3.10.2",
+    "typescript": "^5.6.0"
+  },
+  "dependencies": {
+    "@void.01/advanced-logger": "0.6.0"
+  }
+}
