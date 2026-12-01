@@ -2,6 +2,7 @@
  * Every package and every top-level folder of the framework has a README.md, so anyone can see
  * what a folder does without reading its code; every relative link in those READMEs resolves.
  * Required:
+ *   - the repository root
  *   - frameworks/web-automation, each of its folders (generated output excluded), each folder of core/
  *   - every app under apps/ and the app template
  *   - every app's (and the template's) docs/nav-map/
@@ -30,6 +31,7 @@ function appRoots(): string[] {
 
 function requiredReadmeFolders(): string[] {
   return [
+    REPO,
     FRAMEWORK,
     ...subfolders(FRAMEWORK),
     ...subfolders(path.join(FRAMEWORK, 'core')),
