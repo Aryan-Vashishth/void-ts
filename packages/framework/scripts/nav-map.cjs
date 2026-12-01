@@ -23,6 +23,8 @@ const NAV_MAP_INDEX = 'docs/nav-map.md';
 const NAV_MAP_DIR = 'docs/nav-map';
 /** A sub-map longer than this should be split into narrower areas. */
 const SUB_MAP_LINE_LIMIT = 400;
+/** The nav-map folder's own description: not a sub-map. */
+const NAV_MAP_README = 'README.md';
 const FLOW_HEADING = /^#{3,4} flow: (.+?)\s*$/gm;
 
 /** `appDir/relative`, or `relative` alone for the root (no leading slash either way). */
@@ -34,8 +36,19 @@ class NavMap {
    * @param {string} [appDir] the app folder the map belongs to, repo-relative
    */
   constructor(files, appDir = '') {
-    this.files = files;
+    // Only the index and the sub-maps are the map: the folder's README.md and the screen pages
+    // under screens/ live beside it but hold no flows and are not size-limited.
+    this.files = new Map([...files].filter(([file]) => NavMap.isMapFile(file, appDir)));
     this.index = NavMap.indexPath(appDir);
+  }
+
+  /** True for the app's index and for the .md files directly in its nav-map folder, README.md excepted. */
+  static isMapFile(repoRelative, appDir = '') {
+    if (repoRelative === NavMap.indexPath(appDir)) return true;
+    const dir = `${NavMap.dirPath(appDir)}/`;
+    if (!repoRelative.startsWith(dir)) return false;
+    const name = repoRelative.slice(dir.length);
+    return name.endsWith('.md') && !name.includes('/') && name !== NAV_MAP_README;
   }
 
   /** The repo-relative path of an app's index file. */

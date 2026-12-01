@@ -34,6 +34,18 @@ function committedNavMap(appDir: string): NavMap {
 }
 
 test.describe('NavMap', () => {
+  test('the map is the index and the sub-maps: the folder README and screen pages are not', () => {
+    const files = new Map([
+      [NAV_MAP_INDEX, '# index'],
+      [`${NAV_MAP_DIR}/orders.md`, '#### flow: create-order'],
+      [`${NAV_MAP_DIR}/README.md`, '#### flow: not-a-flow'],
+      [`${NAV_MAP_DIR}/screens/order-form/page.md`, '#### flow: also-not-a-flow'],
+    ]);
+    const onlyMap = new NavMap(files);
+    expect([...onlyMap.files.keys()]).toEqual([NAV_MAP_INDEX, `${NAV_MAP_DIR}/orders.md`]);
+    expect([...onlyMap.flowNames()]).toEqual(['create-order']);
+  });
+
   const map = new NavMap(
     new Map([
       [NAV_MAP_INDEX, '# Nav map\n| [`orders.md`](nav-map/orders.md) | Orders |'],
