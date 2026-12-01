@@ -25,5 +25,8 @@
     "@void-ts/framework": "0.1.0",
     "@playwright/test": "^1.48.0",
     "@void.01/advanced-logger": "0.6.0"
+  },
+  "devDependencies": {
+    "cross-env": "^7.0.3"
   }
 }

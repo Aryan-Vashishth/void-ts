@@ -14,10 +14,7 @@
     "new-app": "void new-app"
   },
   "devDependencies": {
-    "@playwright/test": "^1.48.0",
     "@types/node": "^22.0.0",
-    "cross-env": "^7.0.3",
-    "tsx": "^4.19.2",
     "typescript": "^5.6.0"
   },
   "workspaces": [
