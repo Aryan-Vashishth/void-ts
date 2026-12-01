@@ -75,8 +75,7 @@ test.describe('READMEs', () => {
   });
 
   test('every relative link in those READMEs resolves', () => {
-    const broken = requiredReadmeFolders()
-      .map((dir) => path.join(dir, 'README.md'))
+    const broken = [...requiredReadmeFolders().map((dir) => path.join(dir, 'README.md')), path.join(REPO, 'AGENTS.md')]
       .filter((file) => fs.existsSync(file))
       .flatMap((file) =>
         [...fs.readFileSync(file, 'utf8').matchAll(/\]\(([^)\s]+)\)/g)]

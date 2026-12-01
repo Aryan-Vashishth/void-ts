@@ -1,0 +1,21 @@
+{
+  "CartPage": {
+    "Header": {
+      "Labels": {
+        "TITLE": {
+          "TEXT": "[data-test=\"title\"]"
+        }
+      }
+    },
+    "Items": {
+      "ITEM_NAMES": {
+        "LIST": "[data-test=\"inventory-item-name\"]"
+      }
+    },
+    "Buttons": {
+      "CHECKOUT": {
+        "TRIGGER": "role=button name=\"Checkout\""
+      }
+    }
+  }
+}

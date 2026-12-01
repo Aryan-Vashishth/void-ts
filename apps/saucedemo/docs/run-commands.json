@@ -39,6 +39,29 @@
     },
     {
       "scope": "spec",
+      "file": "tests/ui/cart.spec.ts",
+      "titlePath": [],
+      "project": "",
+      "command": "npm run test:fast -w apps/saucedemo -- tests/ui/cart.spec.ts --retries=0",
+      "seconds": 17.3,
+      "verified": "2026-12-01",
+      "environment": "dev"
+    },
+    {
+      "scope": "test",
+      "file": "tests/ui/cart.spec.ts",
+      "titlePath": [
+        "Cart",
+        "the cart lists the added product"
+      ],
+      "project": "ui",
+      "command": "npm run test:fast -w apps/saucedemo -- tests/ui/cart.spec.ts:17 --project=ui --retries=0",
+      "seconds": 16.3,
+      "verified": "2026-12-01",
+      "environment": "dev"
+    },
+    {
+      "scope": "spec",
       "file": "tests/ui/shop.spec.ts",
       "titlePath": [],
       "project": "",

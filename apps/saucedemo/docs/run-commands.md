@@ -11,6 +11,8 @@ after a test changes. A test whose command fails is removed until it passes agai
 | [`tests/manuals/screens.spec.ts`](#testsmanualsscreensspects) | _whole file_ | all | 2026-12-01 |
 | [`tests/manuals/screens.spec.ts`](#testsmanualsscreensspects) | Screen manuals › product list | manuals | 2026-12-01 |
 | [`tests/manuals/screens.spec.ts`](#testsmanualsscreensspects) | Screen manuals › sign-in screen | manuals | 2026-12-01 |
+| [`tests/ui/cart.spec.ts`](#testsuicartspects) | _whole file_ | all | 2026-12-01 |
+| [`tests/ui/cart.spec.ts`](#testsuicartspects) | Cart › the cart lists the added product | ui | 2026-12-01 |
 | [`tests/ui/shop.spec.ts`](#testsuishopspects) | _whole file_ | all | 2026-12-01 |
 | [`tests/ui/shop.spec.ts`](#testsuishopspects) | Shop › a signed-in user can add a product and sort the list | ui | 2026-12-01 |
 | [`tests/ui/shop.spec.ts`](#testsuishopspects) | Shop › an empty sign-in shows the username error, which can be dismissed | ui | 2026-12-01 |
@@ -47,6 +49,28 @@ npm run manuals -w apps/saucedemo -- tests/manuals/screens.spec.ts:18 --project=
 ```
 
 Verified 2026-12-01 on `dev` in 13.1s.
+
+## tests/ui/cart.spec.ts
+
+### Whole file
+
+Runs every test in `tests/ui/cart.spec.ts`, in every project.
+
+```bash
+npm run test:fast -w apps/saucedemo -- tests/ui/cart.spec.ts --retries=0
+```
+
+Verified 2026-12-01 on `dev` in 17.3s.
+
+### Cart › the cart lists the added product
+
+Runs only this test, in project `ui`, from `tests/ui/cart.spec.ts`.
+
+```bash
+npm run test:fast -w apps/saucedemo -- tests/ui/cart.spec.ts:17 --project=ui --retries=0
+```
+
+Verified 2026-12-01 on `dev` in 16.3s.
 
 ## tests/ui/shop.spec.ts
 

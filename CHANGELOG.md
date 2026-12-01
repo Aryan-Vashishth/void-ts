@@ -36,6 +36,9 @@ alters how the platform is used MUST add a line here in the same commit, under `
 - **CI** per app: offline framework checks on every pull request, e2e for one app on demand,
   secrets from the GitHub Environment `<app>-<test_env>`.
 - A README in every package and framework folder; `LICENSE`; this changelog.
+- ChatGPT Codex (and any agent reading `AGENTS.md`) follows the same rules and skill as
+  Claude Code.
+- SauceDemo cart page and test, built exactly as the README's manual-automation steps show.
 - Decision records 0001 to 0021 (`docs/decisions/`).
 
 ### Changed
