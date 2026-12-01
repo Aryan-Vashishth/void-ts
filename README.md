@@ -9,12 +9,10 @@ The TypeScript descendant of [VOID](https://github.com/Aryan-Vashishth/void).
 ![Playwright](https://img.shields.io/badge/Playwright-1.65-2EAD33?logo=playwright)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
-You tell Claude what to test (a Jira ticket, or a whole application). It writes the tests, runs
-them, and tells you what is covered and what still needs a human.
+Use it two ways: tell Claude what to test and it does the work, or write and run the tests
+yourself. Both use the same framework and the same files.
 
----
-
-## 1. Run the example
+## Setup
 
 Needs Node 20+.
 
@@ -23,16 +21,17 @@ git clone https://github.com/Aryan-Vashishth/void-ts.git
 cd void-ts
 npm ci
 npx playwright install chromium
-
 cp apps/saucedemo/env/env.dev.example apps/saucedemo/env/.env.dev
-npm run test:fast -w apps/saucedemo
 ```
 
-That runs the tests of [SauceDemo](apps/saucedemo/README.md), a public demo shop.
+`apps/saucedemo/` is the example application: [SauceDemo](apps/saucedemo/README.md), a public
+demo shop.
 
-## 2. Use it with Claude Code
+---
 
-Open the folder in Claude Code and say:
+## LLM-driven (Claude Code)
+
+Open the folder in Claude Code and say what to test:
 
 | You want | Say |
 |---|---|
@@ -41,20 +40,43 @@ Open the folder in Claude Code and say:
 | Re-test after a fix | `Dev pushed the fix for PROJ-123. Run it again.` |
 | Test a new application | `Test this application: https://orders.example.com` |
 
-Claude never asks for passwords. Reading tickets needs the Atlassian (Jira) connector.
+For a ticket, Claude proposes a test plan for you to confirm, writes and runs the tests, and
+hands back what is covered and what still needs a human. For a new application it sets up the
+app's folder, maps its screens, documents them and writes the first tests.
 
-## 3. Add your own application
+- Claude never asks for passwords; you put credentials in the app's env file.
+- Reading tickets needs the Atlassian (Jira) connector.
+- How Claude works here: [`CLAUDE.md`](CLAUDE.md) and the
+  [`qa-playwright` skill](.claude/skills/qa-playwright/SKILL.md).
+
+---
+
+## Manual automation
+
+### Run tests
+
+Run from the repository root; replace `<app>` with a folder under `apps/` (try `saucedemo`).
+
+| Command | What it does |
+|---|---|
+| `npm run test:fast -w apps/<app>` | Run the app's tests |
+| `npm run test:watch -w apps/<app>` | Run them in Playwright's UI |
+| `npm run report -w apps/<app>` | Open the last report |
+| `npm run check` | Check before opening a pull request |
+
+Each test's own run command, verified to pass: `apps/<app>/docs/run-commands.md`
+([SauceDemo's](apps/saucedemo/docs/run-commands.md)).
+
+### Add an application
 
 ```bash
 npm run new-app -- orders
 ```
 
-That creates `apps/orders/` from [`templates/app/`](templates/app/README.md). Then ask Claude to
-`Test this application: <url>`.
+That creates `apps/orders/` from [`templates/app/`](templates/app/README.md). Its README lists
+what to fill in first.
 
----
-
-## What a test looks like
+### Write a test
 
 ```ts
 test('a standard user signs in', async ({ app }) => {
@@ -64,22 +86,10 @@ test('a standard user signs in', async ({ app }) => {
 ```
 
 No selectors in tests: elements are declared once per page, their locators live in a separate
-registry, and every step is logged. Details: [`docs/element-api.md`](docs/element-api.md).
+registry, and every step is logged. How to declare pages, use actions and generate locators:
+[`docs/element-api.md`](docs/element-api.md).
 
-## Everyday commands
-
-Run from the repository root; replace `<app>` with a folder under `apps/`.
-
-| Command | What it does |
-|---|---|
-| `npm run test:fast -w apps/<app>` | Run the app's tests |
-| `npm run test:watch -w apps/<app>` | Run them in Playwright's UI |
-| `npm run report -w apps/<app>` | Open the last report |
-| `npm run new-app -- <name>` | Add an application |
-| `npm run check` | Check before opening a pull request |
-
-Each test's own run command, verified to pass: `apps/<app>/docs/run-commands.md`
-([SauceDemo's](apps/saucedemo/docs/run-commands.md)).
+---
 
 ## Where things are
 
@@ -92,7 +102,6 @@ docs/                       design decisions and guides
 
 ## Learn more
 
-- [`CLAUDE.md`](CLAUDE.md): the rules Claude follows here
 - [`ARCHITECTURE.md`](ARCHITECTURE.md): how it all fits together
 - [`docs/element-api.md`](docs/element-api.md): pages, actions, locators
 - [`docs/decisions/`](docs/decisions/README.md): why it is built this way
