@@ -51,13 +51,20 @@ test.describe('README badges', () => {
     expect(readme).toContain(`https://img.shields.io/badge/void--ts-v${version.replace(/-/g, '--')}-`);
   });
 
-  test('no badge depends on the GitHub repository being public', () => {
-    // A status badge or a raw.githubusercontent.com read renders "not found" for every viewer
-    // while the repository is private or the file is not on its default branch.
-    const remoteBadges = [...readme.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)]
-      .map((m) => m[1])
-      .filter((url) => url.includes('github.com/') && (url.includes('/badge.svg') || url.includes('raw.githubusercontent')));
-    expect(remoteBadges).toEqual([]);
+  test('every CI status badge shows main, for a workflow in this repository that runs on push to main', () => {
+    const statusBadges = [...readme.matchAll(/!\[[^\]]*\]\((https:\/\/github\.com\/[^)]+\/actions\/workflows\/([^/]+)\/badge\.svg[^)]*)\)/g)];
+    expect(statusBadges.length).toBeGreaterThan(0);
+    for (const [, url, workflowFile] of statusBadges) {
+      expect(url, 'badge must be pinned to main').toContain('?branch=main');
+      const workflow = path.join(REPO, '.github', 'workflows', workflowFile);
+      expect(fs.existsSync(workflow), `${workflowFile} must exist`).toBe(true);
+      expect(fs.readFileSync(workflow, 'utf8'), `${workflowFile} must run on push to main`).toMatch(/push:\s*\n\s*branches:\s*\[main\]/);
+    }
+  });
+
+  test('no badge reads a file from the repository (it breaks while the repository is private)', () => {
+    const rawReads = [...readme.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)].map((m) => m[1]).filter((url) => url.includes('raw.githubusercontent'));
+    expect(rawReads).toEqual([]);
   });
 });
 

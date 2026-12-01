@@ -45,6 +45,8 @@ alters how the platform is used MUST add a line here in the same commit, under `
 - New screens are element pages; only the sign-in screen is a page object. 0020.
 - `settings.env` defaults: `QA_PROFILE=watch`, `QA_SLOWMO=0`.
 - Each package declares exactly the dependencies it uses.
+- The framework CI job also runs on every push to `main`; the README CI badge shows its live
+  pass/fail status on `main`.
 
 ### Fixed
 - Locator discovery wrote unmasked snapshots (passwords included) into its report. 0009.

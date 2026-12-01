@@ -1,8 +1,9 @@
 # Two jobs (docs/decisions/0016):
 #
-#   framework  every pull request and on demand: typecheck, every app's locator registry, the
-#              framework's unit tests (architecture rules included). Offline: no browser, no
-#              app, no secrets.
+#   framework  every push to main, every pull request and on demand: typecheck, every app's
+#              locator registry, the framework's unit tests (architecture rules included).
+#              Offline: no browser, no app, no secrets. Its result on main is the README's CI
+#              badge.
 #   e2e        on demand, for ONE app and ONE environment: that app's tests, its own env file,
 #              its own artifacts.
 #
@@ -20,6 +21,10 @@
 name: E2E
 
 on:
+  # Every push to main runs the framework job, so the README's CI badge (branch=main) shows
+  # whether main passes right now.
+  push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
     inputs:
