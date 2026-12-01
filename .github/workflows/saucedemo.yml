@@ -1,0 +1,53 @@
+# SauceDemo: the example application's tests and screen manuals, on every push to main, every
+# pull request and on demand. SauceDemo is a public demo shop whose demo account is printed on
+# its own sign-in page, so its committed env example works as is: no secrets. Its result on
+# main is the README's SauceDemo badge.
+
+name: SauceDemo
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saucedemo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  saucedemo:
+    name: SauceDemo tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+      VOID_LOG_ANSI: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Use the public demo account
+        run: cp apps/saucedemo/env/env.dev.example apps/saucedemo/env/.env.dev
+      - name: UI tests
+        run: npm run test:fast -w apps/saucedemo
+      - name: Screen manuals
+        run: npm run manuals -w apps/saucedemo
+      # Run records, failure traces and the regenerated manuals, for triage.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: saucedemo-results
+          retention-days: 14
+          path: |
+            apps/saucedemo/docs/runs/
+            apps/saucedemo/test-results-archive/
+            apps/saucedemo/docs/nav-map/screens/
+          if-no-files-found: ignore

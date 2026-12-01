@@ -9,6 +9,10 @@ alters how the platform is used MUST add a line here in the same commit, under `
 
 ## [Unreleased]
 
+### Added
+- **SauceDemo workflow** (`.github/workflows/saucedemo.yml`): the example app's tests and screen
+  manuals on every push to `main` and every pull request, with a README badge.
+
 ## [0.1.0] - 2026-12-01
 
 First release.

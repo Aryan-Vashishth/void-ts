@@ -46,7 +46,7 @@ A **persona** is a role (a standard user, an admin); a **test account** is its c
 
 `.github/workflows/e2e.yml`:
 
-1. The `framework` job runs on every pull request. Nothing to configure.
+1. The `framework` job runs on every push to `main` and every pull request. Nothing to configure.
 2. For the `e2e` job, create a GitHub Environment named `<app>-<test_env>` (e.g.
    `saucedemo-dev`) with the secret `ENV_FILE` = the full contents of
    `apps/<app>/env/.env.<test_env>`. Add `SECRETS_FILE` = the contents of
@@ -54,6 +54,10 @@ A **persona** is a role (a standard user, an admin); a **test account** is its c
 3. Run it from the Actions tab (workflow_dispatch) with inputs `app`, `test_env` and an optional
    `grep`.
 4. If the environment restricts by IP, point the job's `runs-on` at a self-hosted runner.
+
+`.github/workflows/saucedemo.yml` runs the example app (tests and screen manuals) on every push
+to `main` and every pull request. Nothing to configure: SauceDemo's env example holds its public
+demo account.
 
 ---
 

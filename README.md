@@ -5,6 +5,7 @@ The TypeScript descendant of [VOID](https://github.com/Aryan-Vashishth/void).
 
 [![Version](https://img.shields.io/badge/VOID--ts-v0.1.0-5f2d9c)](CHANGELOG.md)
 [![CI](https://github.com/Aryan-Vashishth/void-ts/actions/workflows/e2e.yml/badge.svg?branch=main)](https://github.com/Aryan-Vashishth/void-ts/actions/workflows/e2e.yml?query=branch%3Amain)
+[![SauceDemo](https://github.com/Aryan-Vashishth/void-ts/actions/workflows/saucedemo.yml/badge.svg?branch=main)](https://github.com/Aryan-Vashishth/void-ts/actions/workflows/saucedemo.yml?query=branch%3Amain)
 ![Node](https://img.shields.io/badge/Node-20+-339933?logo=nodedotjs)
 ![Playwright](https://img.shields.io/badge/Playwright-1.65-2EAD33?logo=playwright)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)

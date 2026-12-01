@@ -366,12 +366,15 @@ records (`QA_DASHBOARD_REF` picks a ref other than `HEAD`).
 
 ---
 
-## 15. CI (`.github/workflows/e2e.yml`)
+## 15. CI (`.github/workflows/`)
 
 | Job | When | Does |
 |---|---|---|
-| `framework` | every pull request and every manual dispatch | `npm ci`, `npm run typecheck`, `npm run locators:check`, `npm run test:unit`. Offline. |
-| `e2e` | manual dispatch with an `app` input | after `framework`: writes `apps/<app>/env/.env.<test_env>` from the `ENV_FILE` secret (and `env/secrets.env` from `SECRETS_FILE` when set) of the GitHub Environment `<app>-<test_env>`, runs `npm run test:fast -w apps/<app>` (`--grep` from the `grep` input), redacts artifacts, deletes the env files, uploads `docs/runs/` and `test-results-archive/` |
+| `framework` (`e2e.yml`) | every push to `main`, every pull request, every manual dispatch | `npm ci`, `npm run typecheck`, `npm run locators:check`, `npm run test:unit`. Offline. |
+| `e2e` (`e2e.yml`) | manual dispatch with an `app` input | after `framework`: writes `apps/<app>/env/.env.<test_env>` from the `ENV_FILE` secret (and `env/secrets.env` from `SECRETS_FILE` when set) of the GitHub Environment `<app>-<test_env>`, runs `npm run test:fast -w apps/<app>` (`--grep` from the `grep` input), redacts artifacts, deletes the env files, uploads `docs/runs/` and `test-results-archive/` |
+| `saucedemo` (`saucedemo.yml`) | every push to `main`, every pull request, every manual dispatch | copies SauceDemo's public env example, runs `npm run test:fast -w apps/saucedemo` and `npm run manuals -w apps/saucedemo`, uploads run records, failure traces and the regenerated manuals. No secrets. |
+
+The README's CI and SauceDemo badges show the `framework` and `saucedemo` results on `main`.
 
 ---
 
