@@ -9,8 +9,8 @@ The TypeScript descendant of [VOID](https://github.com/Aryan-Vashishth/void).
 ![Playwright](https://img.shields.io/badge/Playwright-1.65-2EAD33?logo=playwright)
 [![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
-Use it two ways: tell an AI agent what to test and it does the work, or write and run the tests
-yourself. Both use the same framework and the same files.
+Use it two ways: tell an AI agent what to test and it does the work (recommended), or write and
+run the tests yourself. Both use the same framework and the same files.
 
 In commands and paths, `<application-name>` is a folder under `apps/`. The example application is
 [`saucedemo`](apps/saucedemo/README.md), a public demo shop.
@@ -29,9 +29,9 @@ cp apps/<application-name>/env/env.dev.example apps/<application-name>/env/.env.
 
 ---
 
-## LLM-driven (Claude Code or ChatGPT Codex)
+## LLM-driven (recommended)
 
-Open the folder in Claude Code or ChatGPT Codex and say what to test:
+Works with Claude Code or ChatGPT Codex. Open the folder in either and say what to test:
 
 | You want | Say |
 |---|---|
@@ -43,6 +43,13 @@ Open the folder in Claude Code or ChatGPT Codex and say what to test:
 For a ticket, the agent proposes a test plan for you to confirm, writes and runs the tests, and
 hands back what is covered and what still needs a human. For a new application it sets up the
 app's folder, maps its screens, documents them and writes the first tests.
+
+**Watch the nav map grow.** Every time the agent finds its way to a screen, it writes the path
+down in the app's nav map, `apps/<application-name>/docs/nav-map/` (#--- E.g.:-
+[`apps/saucedemo/docs/nav-map.md`](apps/saucedemo/docs/nav-map.md) ---), with an annotated
+screenshot of each screen. The next ticket reuses those paths instead of exploring again, so
+each session starts with what every earlier session learned. Paths start `unverified` and turn
+`verified` once a passing test uses them.
 
 - The agent never asks for passwords; you put credentials in the app's env file.
 - Reading tickets needs a Jira (Atlassian) connector or MCP server in your agent.
