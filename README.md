@@ -128,7 +128,9 @@ like this cart:
 npm run locators:discover -w apps/<application-name> -- --url <path> --fill <PageName>   #--- E.g.:- apps/saucedemo -- --url / --fill SauceLoginPage ---
 ```
 
-Then generate `locators.json` and check nothing is missing:
+#### Then, after either method
+
+Generate `locators.json` and check nothing is missing:
 
 ```bash
 npm run locators -w apps/<application-name>              #--- E.g.:- apps/saucedemo ---
