@@ -6,8 +6,8 @@ are code in `helpers/ShopFlows.ts`.
 
 ## Screens
 
-- [Sign in](screens/sign-in.md)
-- [Products](screens/products.md)
+- [Sign in](screens/sign-in/page.md)
+- [Products](screens/products/page.md)
 
 #### flow: sign-in
 **Status:** unverified (explored 2026-11-30, dev)
