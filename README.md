@@ -13,8 +13,8 @@ Test code describes intent.
 The runtime handles execution.
 Claude Code does the rest: reads the ticket, maps the screens, writes and runs the tests.
 
-[![Version](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FAryan-Vashishth%2Fvoid-ts%2Fmain%2Fpackage.json&query=%24.version&label=void-ts&prefix=v&color=5f2d9c)](CHANGELOG.md)
-[![E2E](https://github.com/Aryan-Vashishth/void-ts/actions/workflows/e2e.yml/badge.svg)](https://github.com/Aryan-Vashishth/void-ts/actions/workflows/e2e.yml)
+[![Version](https://img.shields.io/badge/void--ts-v0.1.0-5f2d9c)](CHANGELOG.md)
+[![CI](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF?logo=githubactions&logoColor=white)](.github/workflows/e2e.yml)
 ![Node](https://img.shields.io/badge/Node-20+-339933?logo=nodedotjs)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript)
 ![Playwright](https://img.shields.io/badge/Playwright-1.65-2EAD33?logo=playwright)

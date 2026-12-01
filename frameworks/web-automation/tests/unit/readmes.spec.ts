@@ -42,6 +42,25 @@ function requiredReadmeFolders(): string[] {
 
 const rel = (p: string): string => path.relative(REPO, p).replace(/\\/g, '/');
 
+test.describe('README badges', () => {
+  const readme = fs.readFileSync(path.join(REPO, 'README.md'), 'utf8');
+
+  test('the version badge shows the version in package.json', () => {
+    const version = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')).version as string;
+    // shields.io static badge: a "-" in the label or message is written "--".
+    expect(readme).toContain(`https://img.shields.io/badge/void--ts-v${version.replace(/-/g, '--')}-`);
+  });
+
+  test('no badge depends on the GitHub repository being public', () => {
+    // A status badge or a raw.githubusercontent.com read renders "not found" for every viewer
+    // while the repository is private or the file is not on its default branch.
+    const remoteBadges = [...readme.matchAll(/!\[[^\]]*\]\(([^)]+)\)/g)]
+      .map((m) => m[1])
+      .filter((url) => url.includes('github.com/') && (url.includes('/badge.svg') || url.includes('raw.githubusercontent')));
+    expect(remoteBadges).toEqual([]);
+  });
+});
+
 test.describe('READMEs', () => {
   test('every package and framework folder has a README.md', () => {
     const missing = requiredReadmeFolders().filter((dir) => !fs.existsSync(path.join(dir, 'README.md')));
