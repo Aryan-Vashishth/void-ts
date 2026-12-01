@@ -1,6 +1,6 @@
 # 0006. One execution path: run and read
 
-**Status:** Accepted (2026-11-30)
+**Status:** Accepted (2026-11-30). Open question settled by 0020.
 
 ## Context
 void's facade methods (navigate, URL, title) bypassed its pipeline, so hooks and tracing never

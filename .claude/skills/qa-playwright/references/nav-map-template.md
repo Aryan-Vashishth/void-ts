@@ -1,170 +1,148 @@
 # Nav map: format and rules
 
-The nav map lives in the **test repo**. This file is the format and the rules; the map itself
-is living, committed data that grows every session.
+Each app keeps its own nav map, committed, growing every session. This file is the format and
+the rules. Paths below are relative to `apps/<app>/`.
 
-## Layout: an index and one file per area
-
-The map is split so a reader opens only what it needs, never the whole map
-(`docs/decisions/0014-nav-map-is-an-index.md`):
+## Layout: an index and one file per area (0014, 0016)
 
 ```
-docs/nav-map.md                 the index: statuses, lookup, one row per sub-map. Read it first.
-docs/nav-map/_environment.md    environment-wide quirks
-docs/nav-map/_auth.md           login, OTP, sessions
-docs/nav-map/_api.md            API endpoints
-docs/nav-map/<area>.md          the flows of one app area (orders.md, user-admin.md)
-docs/nav-map/screens/           screen manuals: <screen>.png + <screen>.md (generated)
+docs/nav-map.md                              the index: statuses, lookup, one row per sub-map. Read it first.
+docs/nav-map/README.md                       what the folder holds. Not a sub-map (NavMap ignores it).
+docs/nav-map/_environment.md                 environment-wide quirks
+docs/nav-map/_auth.md                        login, OTP, sessions
+docs/nav-map/_api.md                         API endpoints
+docs/nav-map/<area>.md                       the flows of one app area (orders.md, user-admin.md)
+docs/nav-map/screens/<screen>/page.md        a generated screen manual
+docs/nav-map/screens/<screen>/images/<screen>.png
 ```
 
-- **Finding a flow:** read the index, open the one area file, or grep the folder for
-  `#### flow: <name>`, a route or a label. Read only the matching entry.
-- **A new area:** create `docs/nav-map/<area>.md` (kebab-case, named after the app's own
-  section), start it with `# Nav map: <Area>` and a line on what it covers, and add its row to
-  the index in the same change. A test fails while a sub-map is missing from the index.
-- **A flow lives in exactly one file.** Moving it between files is fine; defining it twice
-  fails `npm run check`.
-- **Keep each sub-map under 400 lines.** Past that, `npm run check` warns: split the area into
-  narrower ones (`orders.md` into `orders-create.md` and `orders-fulfilment.md`) and update the
-  index.
-- **Link the area's screens** (below) under a `## Screens` heading in the area file.
+| Rule | Enforced by |
+|---|---|
+| Find a flow by reading the index and opening one area file, or by grepping `docs/nav-map/` for `#### flow: <name>`, a route or a label. Read only the matching entry. NEVER read every sub-map. | review |
+| A new area is `docs/nav-map/<area>.md` (kebab-case, named after the app's own section), starting with `# Nav map: <Area>` and one line on what it covers, plus its row in the index in the same change. | `tests/unit/navMap.spec.ts` |
+| A flow lives in exactly one file. Moving it is allowed; defining it twice is not. | `npm run check`, `navMap.spec.ts` |
+| A sub-map stays under 400 lines. Past that, split the area (`orders.md` into `orders-create.md` and `orders-fulfilment.md`) and update the index. | `npm run check` (WARN), `navMap.spec.ts` |
+| A flow MUST NOT disappear in a merge. | `npm run check` (ERROR) |
+| A screen link MUST be `screens/<screen>/page.md`, NEVER `screens/<screen>.md`. | `tests/unit/docLinks.spec.ts` |
+| Every relative link in `docs/` MUST resolve to an existing file. Run `npm run test:unit` after writing or moving any doc. | `tests/unit/docLinks.spec.ts` |
+| `docs/nav-map/README.md` is not a sub-map: it gets no index row and holds no flows. | `scripts/nav-map.cjs` ignores it |
 
 ## Why it exists
 
-Product writes **outcomes** ("when a user creates an order...") and the map translates each
-outcome into the actual click path, once, centrally. Without it, either product writes
-click-by-click steps in every ticket, or every spec re-derives the path and they silently
-drift apart.
-
-**The map is the single source of truth for how to get somewhere in the app.** Specs
-reference flows by name. When the app changes, the map changes, and every spec using that
-flow keeps working.
-
-It is also the team's shared memory. One engineer captures a flow once; everyone else
-inherits it. That only holds if entries get committed and pushed.
+Product writes outcomes ("when a user creates an order"); the map translates each outcome into
+the click path once, centrally. Specs reference flows by name, so when the app changes the map
+changes and every spec using the flow keeps working. It is the team's shared memory only if
+entries are committed and pushed.
 
 ## The two-state rule
 
 Every flow carries a status:
 
-- **`unverified`**: captured from the app but no passing test uses it yet. Usable, but
-  treat it as a hypothesis.
-- **`verified`**: a test using this flow has passed. Trustworthy.
-
-Anything written into the map propagates to every future run and every other engineer, so a
-capture that has not been exercised must be visibly unverified. Promote it to `verified`
-only after a test using it actually passes, and cite the run:
+- **`unverified`**: captured from the app; no passing test uses it yet. A hypothesis.
+- **`verified`**: a test using this flow passed, and the run is cited.
 
 ```
 **Status:** verified (2026-11-18, dev, docs/runs/2026-11-18T09-57-58.046Z.json)
 **Status:** unverified (explored 2026-11-18, staging, PROJ-123)
 ```
 
-- The date is the run's date, not the day you wrote the entry. Name the env. If only some
-  personas passed, name them.
-- The cited record is committed on the same branch, ran the code you are pushing, and shows
-  every test that uses this flow passing. A record of an earlier commit, or one where this
-  flow's test failed, does not verify it.
-- A flow can't be `verified` while **Used by** is empty: nothing has run it.
+- The date is the run's date. Name the env. If only some personas passed, name them.
+- The cited record (`apps/<app>/docs/runs/<stamp>.json`) is committed on the same branch, ran
+  the code being pushed, and shows every test using this flow passing.
+- A flow with an empty **Used by** cannot be `verified`.
 - When code that uses a flow changes, re-stamp it with a new run, or mark the changed part
   unverified in Notes.
 
 ## Capturing a flow
 
+Element-API screens: create or fill the page with discovery (CLAUDE.md, "Element API"); the
+flow's steps then name elements (`LoginPage.LoginForm.Buttons.LOGIN_BUTTON`). Page-object
+screens and the login:
+
 ```bash
-npm run codegen -- --load-storage=user
+npm run codegen -w apps/<app> -- --load-storage=<persona>
 ```
 
-(`node scripts/codegen.mjs` under the hood: resolves `BASE_URL` from `env/.env.<TEST_ENV>`
-and the storage-state slot to `playwright/.auth/<TEST_ENV>/user.json` automatically.)
+It opens `BASE_URL` from `env/.env.<TEST_ENV>` with the session in
+`playwright/.auth/<TEST_ENV>/<persona>.json`. For one dialog or grid, use `saveAriaSnapshot`
+(CLAUDE.md, "Inspecting the UI").
 
-Click the flow as a user would; codegen writes the locators as it goes. For one dialog or
-grid, `saveAriaSnapshot(region, name)` (`utils/helpers/ariaSnapshot.ts`) gives its roles and
-names without a full-page dump. Then:
-
-1. Take the **locators**, not the generated test: the generated code is raw material.
-2. Prefer `getByRole` / `getByLabel` over anything CSS-based.
-3. If codegen falls back to a CSS or nth-child selector, the element needs a `data-testid`
-   in the app. Record that in the entry's Notes and raise it with the dev team. It is a
-   two-line change that makes the test permanent instead of fragile.
-4. Write the entry, `status: unverified`, and commit.
+1. Take the locators, not the generated test.
+2. `getByRole` / `getByLabel` (or `role=` / `label=` values) before anything CSS-based.
+3. A CSS or nth-child fallback means the element needs a `data-testid`: record it in Notes and
+   raise it with the dev team.
+4. Write the entry with `Status: unverified` and commit.
 
 ## Entry format
 
-Use this shape exactly, so specs and future sessions can rely on it.
+Use this shape exactly:
 
 ````markdown
 #### flow: <kebab-case-name>
 **Status:** unverified (explored <date>, <env>, <ticket>) | verified (<date>, <env>, docs/runs/<stamp>.json)
-**Persona:** user | admin | any
-**Route:** <path relative to baseURL>
+**Persona:** <persona> | any | none
+**Route:** <path relative to BASE_URL>
 **Preconditions:** <data that must exist first, or "none">
 **Steps:**
-1. <action>: `<locator>`
+1. <action>: `<element or locator>`
 **Success signal:** <the specific thing that proves it worked>
 **Teardown:** <how to clean up, or "none needed">
-**Used by:** <spec files and page objects referencing this flow>
+**Used by:** <spec, helper and page files using this flow, app-relative>
 **Notes:** <gotchas, known flakiness, data-testid requests, related flows>
 ````
 
-Name flows after the **outcome**, not the buttons. `create-order`, not
-`click-new-then-save`.
+Name flows after the outcome (`create-order`), never the buttons (`click-new-then-save`).
 
-Environment-wide gotchas (an overlay that intercepts clicks, a short session lifetime, a
-host that differs per environment) go in `docs/nav-map/_environment.md`, each as a `####`
-entry with **Added**, **Affects**, **Symptom**, **Fix** and **Used by**.
+Environment-wide gotchas go in `docs/nav-map/_environment.md`, one `####` entry each with
+**Added**, **Affects**, **Symptom**, **Fix** and **Used by**.
 
-## Screen manuals
+## Screen manuals (0015, 0019)
 
-A screen manual is a product-manual page for one screen: a screenshot with a numbered badge on
-each component and a legend saying what each number does
-(`docs/decisions/0015-screen-manuals.md`). It is generated from the element API's page
-definitions, so it is regenerated, never edited:
+Generated from element pages; NEVER edited.
 
 1. Give each element its purpose where it is declared:
    `SAVE_BUTTON: clickable().describedAs('Saves the order and opens its summary')`.
-2. Write a manual spec, tagged `@manual`, that brings the screen to the state worth showing and
-   captures it:
+2. In `apps/<app>/tests/manuals/screens.spec.ts`, one test per screen brings it to the state
+   worth showing and captures it:
 
    ```ts
-   test('order form @manual', async ({ app }) => {
+   import { ScreenManual } from '@void-ts/framework/utils/manual/ScreenManual';
+   import { test } from '../../fixtures/ui';
+   import { OrderFormPage } from '../../pages/elements/orders/OrderFormPage';
+
+   test('order form', async ({ app }) => {
      await app.navigate('/orders/new');
      await new ScreenManual(app).capture(OrderFormPage, { screen: 'order-form', title: 'New order' });
    });
    ```
 
-   `{ region: app.locate(...) }` captures one dialog or panel instead of the full page.
-3. `npm run manuals` writes `docs/nav-map/screens/order-form.png` and `order-form.md`.
-4. Link it from the area file: `- [New order](screens/order-form.md)`, and commit both files.
+   `{ region: app.locate(<element>) }` captures one dialog or panel instead of the full page.
+3. `npm run manuals -w apps/<app>` writes `docs/nav-map/screens/order-form/page.md` and
+   `docs/nav-map/screens/order-form/images/order-form.png`.
+4. Link it from the area file under `## Screens`: `- [New order](screens/order-form/page.md)`.
+   Commit both files.
 
-Elements of the page that are not on the screen are listed in the legend with the reason. A
-missing description shows as a prompt: fix it in the page definition and rerun. Capture the
-screens people need, not every state: screenshots are binary files in git.
+page.md lists each callout's `#id` (`#save-button`), element, type and description, then the
+elements not on the screen and why. A missing description renders as **MISSING**: fix it in the
+page definition and rerun. Cite elements by `#id` in tickets and flow notes. Capture the screens
+people need, not every state: screenshots are binary files in git.
 
 ## Maintenance rules
 
-- A flow that no longer matches the app gets fixed **in the map**, in the same session it
-  was found broken, not patched in the one spec that failed.
-- When a flow is fixed, note what changed. The next person debugging a related failure will
-  want it.
-- `Used by` is what lets you judge blast radius before changing an entry. Keep it current.
-- Keep Steps, Used by and Notes in line with the code and with each other. Fill
-  Preconditions and Teardown for any flow that changes data.
-- Before adding a flow or an API row, grep for it: extend the existing entry instead of
-  adding a second one.
-- After merging main, `git diff origin/main -- docs/nav-map.md docs/nav-map` must show only
-  your own additions and edits. Never resolve a nav-map conflict by taking your side
-  wholesale: it deletes other people's flows (`npm run check` fails a lost flow).
+- A flow that no longer matches the app is fixed in the map in the same session, not patched in
+  the one spec that failed. Note what changed.
+- Keep **Used by**, Steps and Notes in line with the code. Fill Preconditions and Teardown for
+  any flow that changes data.
+- Grep before adding a flow or an API row; extend the existing entry.
+- After merging main, `git diff origin/main -- apps/<app>/docs/nav-map.md apps/<app>/docs/nav-map`
+  shows only your own changes. NEVER resolve a nav-map conflict by taking your side wholesale.
 - Commit and push at the end of any session that touched the map.
 
-## Starter skeleton
+## Starting an area
 
-This repo ships `docs/nav-map.md` (the index) and `docs/nav-map/_environment.md`, `_auth.md`
-and `_api.md` already in shape. **Nothing in them is filled in for your app**: routes and
-selectors must be captured from the running app, never guessed. Fill flows in the order the
-team actually needs them. Three accurate flows beat a complete map of guesses.
-
-A new area file starts like this:
+`npm run new-app` ships `docs/nav-map.md`, `docs/nav-map/README.md`, `_environment.md`,
+`_auth.md` and `_api.md`, with nothing filled in for the app. Routes and locators are captured
+from the running app, never guessed. A new area file:
 
 ````markdown
 # Nav map: Orders
@@ -173,18 +151,18 @@ Creating, editing and cancelling orders (`/orders/...`).
 
 ## Screens
 
-- [New order](screens/order-form.md)
+- [New order](screens/order-form/page.md)
 
 #### flow: create-order
 **Status:** unverified (explored <date>, <env>, <ticket>)
 ...
 ````
 
-and gets its row in the index:
+and its row in `docs/nav-map.md`:
 
 ```markdown
 | [`orders.md`](nav-map/orders.md) | Creating, editing and cancelling orders |
 ```
 
-API endpoints go in `docs/nav-map/_api.md`. Get real paths from the network panel of a codegen
-session or from the dev team. Do not infer them from route names.
+API endpoints go in `docs/nav-map/_api.md`, from the network panel of a codegen session or from
+the dev team. NEVER infer them from route names.

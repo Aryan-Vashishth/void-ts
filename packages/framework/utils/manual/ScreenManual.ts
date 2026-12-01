@@ -119,6 +119,11 @@ export class ScreenManual {
     return { matches, box: { x: box.x + scroll.x, y: box.y + scroll.y, width: box.width, height: box.height } };
   }
 
+  /** True while callouts are drawn on the page; capture() always removes them before returning. */
+  isOverlayShown(): Promise<boolean> {
+    return new CalloutOverlay(this.app.page).isShown();
+  }
+
   private pageSize(): Promise<{ width: number; height: number }> {
     return this.app.page.evaluate(() => ({ width: document.documentElement.scrollWidth, height: document.documentElement.scrollHeight }));
   }
@@ -203,6 +208,10 @@ class CalloutOverlay {
 
   async remove(): Promise<void> {
     await this.page.evaluate((id) => document.getElementById(id)?.remove(), CalloutOverlay.CONTAINER_ID);
+  }
+
+  isShown(): Promise<boolean> {
+    return this.page.evaluate((id) => document.getElementById(id) !== null, CalloutOverlay.CONTAINER_ID);
   }
 }
 

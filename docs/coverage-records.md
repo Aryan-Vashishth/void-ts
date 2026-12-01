@@ -1,15 +1,13 @@
 # Coverage records
 
-One JSON file per ticket, written by the `qa-playwright` skill at handoff (see
-`.claude/skills/qa-playwright/SKILL.md`). Feeds the QA dashboard (`npm run dashboard`)
-and is checked by `npm run check`.
+One JSON file per ticket, per app, written by the `qa-playwright` skill at hand-off (step 9).
+`npm run check` validates it; `npm run dashboard -w apps/<app>` reads it.
 
-## Filename
+## File
 
-`docs/coverage/<TICKET>.json`, e.g. `docs/coverage/ABC-123.json`. One file per ticket;
-re-testing the same ticket in a later session overwrites it rather than creating a second
-file, since the coverage snapshot is meant to reflect the ticket's current state, not its
-history.
+`apps/<app>/docs/coverage/<TICKET>.json`, e.g. `apps/orders/docs/coverage/ABC-123.json`. One
+file per ticket. A re-test of the same ticket overwrites it: the record is the ticket's current
+state, not its history.
 
 ## Schema
 
@@ -24,38 +22,20 @@ history.
   "tests": [
     { "layer": "api", "file": "tests/api/orders.spec.ts" },
     { "layer": "ui", "file": "tests/ui/checkout.spec.ts" }
-  ]
+  ],
+  "notes": "AC4 needs a 1-hour wait: manual."
 }
 ```
 
-- `ticket`: the tracker key, uppercase, matching the branch name (`ABC-123-short-title`).
-  `npm run check` looks for Jira-style keys (`ABC-123`) unless `QA_TICKET_PATTERN` sets
-  another regex.
-- `date`: ISO date (`YYYY-MM-DD`) of the newest run record the counts rest on. When a
-  later run re-verifies the ticket, bump it; a `date` older than the code it describes reads
-  as current when it isn't. The dashboard files the record under this date's month.
-- `engineer`: whoever ran the session, as they'd want to appear in attribution.
-- `ac_total`: total acceptance criteria on the ticket, from the confirmed test plan, not a
-  guess.
-- `ac_automated`: of those, how many now have a passing automated test that asserts the
-  whole criterion, as the persona the criterion names, and would fail if the behaviour
-  broke. A `test.fixme`, a skipped test, a proxy check, or a criterion with an unchecked
-  part (a DB value, a visual, a persona that wasn't run) counts as manual.
-- `ac_manual`: of those, how many are pushed to manual and why (the "still needs manual
-  testing" list from the coverage table). `ac_automated + ac_manual` must equal `ac_total`;
-  `npm run check` fails a record where it doesn't.
-- `tests`: every test file touched or added for this ticket, each tagged with its layer.
-  `layer` is `"api"` or `"ui"`, matching the layer chosen for each criterion, not the test's
-  file path. A record whose `tests` lists fewer files than `ac_automated` shows on the
-  dashboard as an unbacked claim.
-- `notes` (optional): one or two sentences a reader of the counts needs: a criterion that is
-  only exercised on some environments, or one deliberately not asserted and why. The counts
-  are what the dashboard reads; this is what keeps them honest. It describes the current
-  state, not the session's history: rewrite it on each update rather than appending.
+| Field | Rule |
+|---|---|
+| `ticket` | The tracker key, uppercase. `npm run check` matches Jira-style keys (`ABC-123`) unless `QA_TICKET_PATTERN` sets another regex. |
+| `date` | ISO date of the newest run record the counts rest on. Bump it when a later run re-verifies the ticket; `npm run check` warns when it is older than the newest run of its tests. The dashboard files the record under this month. |
+| `engineer` | Whoever ran the session. |
+| `ac_total` | Acceptance criteria on the ticket, from the confirmed test plan. |
+| `ac_automated` | Criteria with a passing test that asserts the whole criterion, as the persona it names, and fails if the behaviour breaks. A `test.fixme`, a skipped test, a proxy check, or a criterion with an unchecked part is manual. |
+| `ac_manual` | The rest. `ac_automated + ac_manual` MUST equal `ac_total`; `npm run check` fails it otherwise. |
+| `tests` | Every spec touched or added for the ticket. `file` is app-relative (`tests/ui/x.spec.ts`) and MUST exist in the commit. `layer` is `"api"` or `"ui"`, the layer chosen for the criterion. |
+| `notes` | Optional. One or two sentences on the current state (a criterion asserted only on some environments, one deliberately not asserted and why). Rewrite it on each update; never append history. |
 
-## Why this exists
-
-Without it, which acceptance criteria got automated and which were pushed to manual lives
-only in the transcript of whichever session tested the ticket, and vanishes with it. These
-records are what the dashboard's coverage metrics (AC Automation Rate, Coverage Claim
-Credibility) are computed from.
+A record listing fewer `tests` than `ac_automated` shows on the dashboard as an unbacked claim.

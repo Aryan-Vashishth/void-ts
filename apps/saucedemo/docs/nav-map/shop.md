@@ -1,7 +1,7 @@
 # Nav map: Shop
 
 Signing in, the product list (cart badge, add to cart, sorting) and the side menu. Elements
-are element-API pages (`pages/elements/SauceLoginPage.ts`, `SauceProductsPage.ts`); the flows
+are element-API pages (`pages/elements/shop/SauceLoginPage.ts`, `SauceProductsPage.ts`); the flows
 are code in `helpers/ShopFlows.ts`.
 
 ## Screens

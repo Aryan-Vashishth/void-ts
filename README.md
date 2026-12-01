@@ -1,15 +1,15 @@
 # void-ts
 
-An app-agnostic Playwright + TypeScript QA framework built to be driven by Claude Code. Give
-Claude a Jira ticket key and the bundled `qa-playwright` skill takes it from there: it reads
-the ticket and its comments, proposes a test plan for you to confirm, searches for existing
-coverage to extend, picks the cheapest layer (API, UI or manual) per criterion, resolves click
-paths from a committed nav map (and writes back what it learns), writes Page Object Model
-specs, runs them, triages failures (bug, wrong test, or wrong environment), and hands back a
-coverage table plus a `docs/coverage/<TICKET>.json` record. `npm run check` then holds the
-branch to the same rules reviewers apply.
+An app-agnostic Playwright + TypeScript QA platform driven by Claude Code. One repository
+tests several applications: each lives in its own package under `apps/`, on a shared framework
+in `packages/framework/`. Give Claude a Jira ticket key and the `qa-playwright` skill reads the
+ticket, proposes a test plan for you to confirm, extends existing coverage, picks the cheapest
+layer (API, UI or manual) per criterion, resolves click paths from the app's nav map, writes and
+runs the specs, records verified run commands, and hands back a coverage table plus a coverage
+record. Give it an application with no ticket and it explores it: scaffolds the app, maps its
+screens, generates screen manuals and writes the first specs.
 
-Tests run against an already-deployed environment. Nothing here builds, starts or seeds the
+Tests run against an already-deployed environment. Nothing here builds, starts or seeds an
 application.
 
 ## Quick start
@@ -20,80 +20,62 @@ Requirements: Node 20+.
 npm ci
 npx playwright install chromium
 
-cp env/env.dev.example env/.env.dev
-# fill BASE_URL and one persona's credentials (QA_USER_EMAIL / QA_USER_PASSWORD)
-
-npm run auth     # logs each configured persona in, saves the session
-npm test
+# the working example app (a public demo shop; its example values are real)
+cp apps/saucedemo/env/env.dev.example apps/saucedemo/env/.env.dev
+npm run test -w apps/saucedemo
 ```
 
-Before the first real run against your app, adjust the login page object and personas; see
-"Adapting to a new app" in `CLAUDE.md`.
+To add your own application: `npm run new-app -- <name>`, then follow the "Exploration
+workflow" in `.claude/skills/qa-playwright/SKILL.md`.
 
 ## Driving it with Claude Code
 
-Open this repo in Claude Code and give it a ticket:
+Open this repository in Claude Code and say what to test:
 
-```
-Test PROJ-123
-```
+| You want | Say |
+|---|---|
+| Test a ticket | `Test PROJ-123` |
+| Just the plan | `What's the test plan for PROJ-123?` |
+| API coverage only | `Test PROJ-123, API tests only` |
+| Re-test after a fix | `Dev pushed the fix for PROJ-123. Run it again.` |
+| Start on a new application | `Test this application: https://orders.example.com` |
 
-Other useful phrasings: `What's the test plan for PROJ-123?`, `Test PROJ-123, API tests only`,
-`Dev pushed the fix for PROJ-123. Run it again.`, `Add a nav map flow for the settings page`.
-Keep one Claude Code session per ticket, start to finish, so tests get maintained rather than
-rewritten. Claude never asks for passwords: one-off accounts are captured with
-`npm run auth:adhoc`, which saves only the session.
-
-The Atlassian (Jira) MCP connector must be available to Claude Code for it to read tickets.
+Keep one Claude Code session per ticket, start to finish. Claude never asks for passwords:
+one-off accounts are captured with `npm run auth:adhoc -w apps/<app>`, which saves only the
+session. Reading tickets needs the Atlassian (Jira) MCP connector.
 
 ## Layout
 
 ```
-.claude/skills/qa-playwright/   the workflow skill and its references
-playwright.config.ts            env bootstrap, run profiles, persona projects, reporters
-env/                            settings.env (committed), env.<env>.example (templates),
-                                .env.<env> and secrets.env (gitignored)
-scripts/                        env.cjs, personas.cjs, codegen, run-recorder, pr-check, dashboard
-tests/                          auth.setup.ts, ui/*.spec.ts, api/*.spec.ts
-pages/                          BasePage.ts, appPages/ (page objects)
-fixtures/                       pageFixtures.ts (test/expect), envData.ts (requireEnv)
-core/                           elements, actions, locators (registry, discovery), runtime (VoidApp, PlaywrightHelper)
-utils/                          helpers (ariaSnapshot, safely), wait, timeouts,
-                                generators (Faker), auth, otp
-docs/nav-map.md                 nav map index: one row per area sub-map
-docs/nav-map/                   per-area flows (unverified/verified), _environment, _auth, _api,
-                                screens/ (generated screen manuals)
-docs/decisions/                 architecture decision records
-docs/coverage/<TICKET>.json     per-ticket AC coverage records
-docs/runs/<stamp>.json          one record per test run
-docs/test-plans/                optional confirmed test plans
+packages/framework/            @void-ts/framework: element API, runtime, config, auth, fixtures,
+                               tooling (the `void` CLI), unit tests
+apps/<app>/                    one application under test (its own package, env, pages, tests, docs)
+apps/saucedemo/                the working example app
+templates/app/                 the skeleton `npm run new-app -- <name>` copies
+docs/decisions/                architecture decision records
+docs/element-api.md            the element API
+docs/coverage-records.md       the per-ticket coverage record schema
+docs/test-plans.md             where confirmed test plans are kept
+.claude/skills/qa-playwright/  the workflow skill and its references
+.github/workflows/e2e.yml      CI: framework checks on every PR, e2e for one app on demand
 ```
 
 ## Commands
 
+The full table is in `CLAUDE.md`. The ones you use daily:
+
 | Command | What it does |
 |---|---|
-| `npm test` | standard profile: headless, traces on, video on failure |
-| `npm run test:watch` | UI Mode |
-| `npm run test:headed` | visible browser, slowed by `QA_SLOWMO` |
-| `npm run test:fast` | sweep profile: traces on failure only |
-| `npm run test:api` | API specs only |
-| `npm run test:smoke` | `@smoke`-tagged subset |
-| `npm run auth` | log every persona in fresh and save sessions |
-| `npm run auth:adhoc` | capture a one-off login by hand (session only) |
-| `npm run codegen -- --load-storage=<persona>` | record a flow for the nav map |
-| `npm run report` | serve the last HTML report |
-| `npm run debug` | Playwright Inspector |
-| `npm run dashboard` | build the QA dashboard from coverage and run records |
-| `npm run check` | pre-PR checks against `origin/main` |
-
-`TEST_ENV` picks the environment (default `dev`; `prod`/`production` are blocked) and
-`QA_PROFILE` the run profile. Override per run in the shell:
-`npx cross-env TEST_ENV=staging npm test`.
+| `npm run test -w apps/<app>` | The app's tests, standard profile |
+| `npm run test:watch -w apps/<app>` | Playwright UI Mode |
+| `npm run auth -w apps/<app>` | Log every persona in, save sessions |
+| `npm run report -w apps/<app>` | Serve the last HTML report |
+| `npm run commands -w apps/<app> -- <spec>` | Verify and record per-test run commands |
+| `npm run check` | Pre-PR checks against `origin/main` |
 
 ## Further reading
 
-- `CLAUDE.md`: working rules for Claude Code in this repo.
-- `ARCHITECTURE.md`: how config, auth, projects, logging and records fit together.
-- `.claude/skills/qa-playwright/references/`: setup, spec conventions, nav-map format,
-  pre-PR review, AC template.
+- `CLAUDE.md`: working rules for Claude Code in this repository.
+- `ARCHITECTURE.md`: how apps, layers, config, auth, logging and records fit together.
+- `.claude/skills/qa-playwright/references/`: setup, spec conventions, nav-map format, pre-PR
+  review, engineering rules.

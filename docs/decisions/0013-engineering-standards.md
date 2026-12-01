@@ -1,6 +1,6 @@
 # 0013. Engineering standards: readable, nothing hardcoded, managed packages
 
-**Status:** Accepted (2026-11-30)
+**Status:** Accepted (2026-11-30). Examples exception superseded by 0020.
 
 ## Context
 The platform is meant to stay clean and readable for years, tests included, while most

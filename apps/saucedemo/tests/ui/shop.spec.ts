@@ -2,15 +2,15 @@
  * SauceDemo's shop through the element API: signing in, the product list, the side menu.
  *
  * Nav-map flows (docs/nav-map/shop.md): sign-in, add-to-cart, sort-products, logout
- * Elements: pages/elements/*.ts   Locators: pages/locators/<Page>/locators.properties
+ * Elements: pages/elements/shop/*.ts   Locators: pages/locators/<Page>/locators.properties
  * Personas: none (public demo; the flows sign in with the demo account from env/.env.<TEST_ENV>)
  * Shared data changed: none (demo app, per-browser state only)
  */
 import { info } from '@void.01/advanced-logger';
 import { test, expect } from '../../fixtures/ui';
 import { ShopFlows } from '../../helpers/ShopFlows';
-import { SauceLoginPage } from '../../pages/elements/SauceLoginPage';
-import { SauceProductsPage } from '../../pages/elements/SauceProductsPage';
+import { SauceLoginPage } from '../../pages/elements/shop/SauceLoginPage';
+import { SauceProductsPage } from '../../pages/elements/shop/SauceProductsPage';
 
 const { LoginForm, ErrorMessage } = SauceLoginPage;
 const { Header, Inventory, SideMenu } = SauceProductsPage;

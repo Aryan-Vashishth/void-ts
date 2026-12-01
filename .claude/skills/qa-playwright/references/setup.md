@@ -1,281 +1,176 @@
 # Setup and runbook
 
-Two audiences. **Part A** is done once by whoever owns the test repo. **Part B** is what
-each QA engineer does on their machine, once. **Part C** is the daily loop.
+**Part A**: once per repository owner. **Part B**: once per engineer. **Part C**: adding an app
+or an environment. **Part D**: the daily loop. All commands run from the repository root.
 
 ---
 
-## Part A: one-time, repo owner
+## Part A: repository owner
 
 ### A1. Where the tests live
 
-**A dedicated test repo**, this one. Three reasons:
+In this dedicated test repository, one package per application under test (`apps/<app>/`).
 
-1. **The suite often spans several app repos.** A test that submits a form through the UI
-   and then verifies it via the API cannot live inside one front-end or back-end repo.
-2. **QA's machine needs Node and nothing else.** The moment QA has to stand up the app
-   locally, one bottleneck has been replaced with a bigger one.
-3. **Test commits stay out of app PRs.** Otherwise every test tweak lands on a feature branch
-   and runs into review queues that have nothing to do with testing.
+1. A suite often spans several app repositories (submit through the UI, verify through the API).
+2. QA needs Node and nothing else; no app runs locally.
+3. Test commits stay out of app PRs.
 
-Trade-off, stated honestly: tests in a separate repo can drift from the app, because a PR that
-changes the UI does not touch the test repo. Two mitigations: the nav map gives one place to
-fix a changed path, and running the suite in CI against the QA environment after each deploy
-catches drift within hours instead of at the next sprint.
+The cost: tests can drift from the app, because a UI change does not touch this repository. The
+nav map is the one place to fix a changed path, and the `e2e` CI job run after each deploy
+catches drift within hours.
 
-### A2. Adapt the framework to your app
+### A2. Persona accounts
 
-This repo is the starter. To point it at a new application:
+A **persona** is a role (a standard user, an admin); a **test account** is its credential.
 
-| Edit | What to set |
-|---|---|
-| `env/env.dev.example`, `env/env.staging.example` | `BASE_URL`, `LOGIN_PATH` (default `/login`), persona credential keys, optional OTP keys. One template per environment; add or rename as needed. |
-| `scripts/personas.cjs` | the roles. Ships with `user` (`QA_USER_EMAIL`/`QA_USER_PASSWORD`) and `admin` (`QA_ADMIN_EMAIL`/`QA_ADMIN_PASSWORD`). |
-| `pages/appPages/LoginPage.ts` | the login form's locators (email, password, submit, OTP field). |
-| `utils/otp/otpFetcher.ts` | only if you want automatic OTP; ships with a Mailsac provider. |
-| `.claude/skills/qa-playwright/SKILL.md` | the "App-specific rules" section. |
-| `docs/nav-map/_environment.md`, `docs/nav-map/_auth.md` | the environment quirks and how login works; then one `docs/nav-map/<area>.md` per app area as you capture flows, each listed in the `docs/nav-map.md` index. |
+- One account per role, fixed. Nobody deletes or repurposes them. Name added ones by attribute
+  (`user-readonly`, `user-trial`), never by person.
+- Addresses on a catch-all test mail domain (Mailsac) so any mail a test triggers is
+  retrievable.
+- Keep an admin persona only for criteria about admin behaviour.
+- A personal sandbox user NEVER appears in an automated spec.
 
-### A3. Create the persona accounts
+### A3. Credentials
 
-A **persona** is the role (a standard user, an admin); a **test account** is the credential
-instance. One persona can need several accounts once attributes matter (a plan tier, a
-permission set), which is where the negative cases live.
+- Persona credentials live in the team's shared secret store and each engineer's local
+  `apps/<app>/env/.env.<TEST_ENV>`. NEVER in the repository, NEVER in chat.
+- `.gitignore` covers `env/.env.*`, `env/secrets.env`, `playwright/.auth/`, `playwright-report/`,
+  `test-results/`, `test-results-archive/` and `logs/` at any depth.
+- A one-off account is captured by the engineer with `npm run auth:adhoc -w apps/<app>`: they
+  sign in in a real browser and only the session is saved to
+  `apps/<app>/playwright/.auth/<TEST_ENV>/adhoc.json`. Specs then run with
+  `--project=<layer>:adhoc`. Sessions expire: repeat daily. An account needed every sprint
+  becomes a persona.
 
-Treat the set as infrastructure: one account per role, fixed. Nobody deletes or repurposes
-them. Add more when a test needs an attribute combination none cover, and name them by the
-attribute, not the person (`user-readonly`, `user-trial`).
+### A4. CI
 
-Use a catch-all test mail domain (for example Mailsac) for their addresses so any mail a test
-triggers is retrievable.
+`.github/workflows/e2e.yml`:
 
-**Super-admin.** Keep an admin persona, but use it only for criteria genuinely about admin
-behaviour. Testing user-facing behaviour as a super-admin frequently bypasses the permission
-and visibility logic under test, so it passes where a real user would fail.
-
-Individual engineers can keep their own sandbox users for manual exploration. Those must
-never appear in an automated spec: a test that depends on one person's user is not portable.
-
-### A4. Share the credentials
-
-Put the persona credentials wherever your team already keeps shared secrets. **Not** in the
-repo, and not pasted in chat where they scroll away. Every engineer's
-`env/.env.<TEST_ENV>` holds the same values, so a spec behaves identically for everyone and
-moves to CI later with no changes.
-
-`.gitignore` already covers `env/.env.*`, `env/secrets.env`, `playwright/.auth/`,
-`playwright-report/`, `test-results/` and `logs/`. Sessions and credentials never get
-committed. `env/env.<env>.example` files are the tracked templates; `env/settings.env` is
-committed and shared (see "Environment and run profiles" below).
-
-For a ticket needing an account that is not in the standing set, **do not have anyone type a
-password into a Claude Code chat.** It lands in the transcript. Use the ad-hoc login:
-
-```bash
-npm run auth:adhoc
-```
-
-That opens a real browser via codegen. The engineer signs in themselves, closes the window,
-and Playwright saves only the session to `playwright/.auth/<TEST_ENV>/adhoc.json`. Specs then
-run with `--project=adhoc`. Sessions expire, so this is a per-day action. If an account is
-needed every sprint, promote it into the standing set.
+1. The `framework` job runs on every pull request. Nothing to configure.
+2. For the `e2e` job, create a GitHub Environment named `<app>-<test_env>` (e.g.
+   `saucedemo-dev`) with the secret `ENV_FILE` = the full contents of
+   `apps/<app>/env/.env.<test_env>`. Add `SECRETS_FILE` = the contents of
+   `apps/<app>/env/secrets.env` when the app uses automatic OTP.
+3. Run it from the Actions tab (workflow_dispatch) with inputs `app`, `test_env` and an optional
+   `grep`.
+4. If the environment restricts by IP, point the job's `runs-on` at a self-hosted runner.
 
 ---
 
-## Part B: one-time, each engineer
+## Part B: each engineer, once
 
-Requirements: Node 20 or newer, and Claude Code.
+Requirements: Node 20+, Claude Code, and the Atlassian (Jira) MCP connector for tickets.
 
 ```bash
 git clone <repo-url> && cd <repo>
 npm ci
 npx playwright install chromium
-
-cp env/env.dev.example env/.env.dev
-# fill BASE_URL and at least one persona's credentials
-
-# Optional, enables automatic OTP: cp env/secrets.env.example env/secrets.env, then set MAILSAC_API_KEY.
-
-npm run auth                          # logs each persona in, saves sessions
-npx playwright test --project=user    # smoke check
 ```
 
-`dev` is `TEST_ENV`'s default: leave `TEST_ENV` unset and every command works unchanged. If
-the last two commands pass, you are done.
+Then, per app you work on:
+
+1. `cp apps/<app>/env/env.dev.example apps/<app>/env/.env.dev` and fill `BASE_URL` and your
+   persona credentials from the secret store.
+2. Automatic OTP only: `cp apps/<app>/env/secrets.env.example apps/<app>/env/secrets.env` and
+   set `MAILSAC_API_KEY`.
+3. App with personas: `npm run auth -w apps/<app>`.
+4. `npm run test:smoke -w apps/<app>`. When it passes, you are set up.
 
 ---
 
-## Part C: the daily loop
+## Part C: adding an app or an environment
 
-**One session per ticket, one engineer, start to finish.** Open a Claude Code session in the
-test repo, work the ticket through plan, write, run, dev fix, re-run, close, and end the
-session when the ticket closes.
+**A new app:** follow the "Exploration workflow" in `SKILL.md`. It starts with
+`npm run new-app -- <name>` and covers env, `app.config.cjs`, `LoginPage`, sessions, element
+pages, nav map, screen manuals, specs and verified commands.
 
-```
-Test PROJ-123
-```
+**A new environment for an app:**
 
-That is enough: the skill triggers on a ticket key plus a testing verb. What happens:
+1. Create `apps/<app>/env/env.<name>.example` with exactly the keys of the existing example
+   files (`npm run check` enforces it), and commit it.
+2. `cp apps/<app>/env/env.<name>.example apps/<app>/env/.env.<name>` and fill it.
+3. `npx cross-env TEST_ENV=<name> npm run auth -w apps/<app>` (its `playwright/.auth/<name>/`
+   starts empty).
+4. Create the GitHub Environment `<app>-<name>` (A4).
 
-1. Pulls the ticket from Jira, walks subtasks and links, reads the comments
-2. Fetches any attachments the AC reference, and asks you to paste anything it cannot open
-3. Proposes a test plan: **check this before saying go**, it is the cheapest place to catch a
-   misread
-4. Searches for existing specs covering the area and extends them rather than duplicating
-5. Writes or updates the spec, using the nav map (`docs/nav-map.md` index, then the area's sub-map) for click paths, and writes any newly
-   captured path back into the map
-6. Runs it against the configured environment
-7. Serves the HTML report on localhost and hands you a coverage table
+### Environment and run settings
 
-Then you open the report, review traces on anything red, and do the manual work the table
-flagged. For an **epic**, it plans across the whole epic and runs per story.
+`TEST_ENV` picks where tests run; `QA_PROFILE` picks how.
 
-### After a dev fix, same session
+- Precedence: the shell, then `apps/<app>/env/settings.env` (committed, shared), then `dev`.
+  Every run logs which applied (`[env] TEST_ENV=dev (...)`) and warns when the shell overrides
+  the file.
+- `TEST_ENV` must match `^[a-z0-9-]+$`. `prod` and `production` are refused.
+- One-off override, in every shell: `npx cross-env TEST_ENV=staging npm run test -w apps/<app>`,
+  `npx cross-env QA_BROWSER=edge npm run test -w apps/<app>`.
+- NEVER commit an edit to `settings.env`. Revert a local one:
+  `git checkout -- apps/<app>/env/settings.env`.
 
-```
-Dev pushed the fix for PROJ-123. Run it again.
-```
+### OTP
 
-It re-reads the Jira comments, adds a scenario if the fix exposed a gap, re-runs, and diffs
-against the previous result.
+If the app shows a one-time-code screen after login, set `OTP_URL_PATTERN` (a regex matching
+its URL) in every env file of the app. Unset means no OTP gate.
 
-### If the session gets long
-
-Before context fills, tell it to write everything durable back to the repo (specs, nav map
-entries, a note on the ticket), then start a fresh session and pick up.
-
-### Environment and run profiles
-
-Two independent dimensions: `TEST_ENV` picks **where** tests run (default `dev`; loads
-`env/.env.<TEST_ENV>` and namespaces storage state under `playwright/.auth/<TEST_ENV>/`),
-`QA_PROFILE` picks **how** they run.
-
-To run once against a different environment or with a different knob, set it in the shell:
-
-```bash
-npx cross-env TEST_ENV=staging npm test
-npx cross-env QA_BROWSER=edge npm test
-```
-
-`cross-env` works the same in bash, PowerShell and cmd.exe; a raw `TEST_ENV=... cmd` prefix
-only works in a POSIX shell. In PowerShell, `$env:TEST_ENV="staging"` persists for the rest
-of the window until `Remove-Item Env:TEST_ENV`; the `cross-env` form applies to one command
-only.
-
-#### `env/settings.env`
-
-A committed, shared file holding what the team is working against right now: `TEST_ENV`,
-`QA_PROFILE`, `QA_BROWSER` (`chromium` | `chrome` | `edge`) and `QA_SLOWMO` (ms).
-
-**Precedence: shell value first, then `env/settings.env`, then the built-in default
-(`dev`).** Nothing in the suite writes to this file. Every config load logs which value
-applied (`[env] TEST_ENV=dev (from shell | env/settings.env | default)`), and warns when a
-shell value overrides a different file value. Never commit a casual edit to it.
-
-`TEST_ENV` values must match `^[a-z0-9-]+$`. **`prod` and `production` are refused** at config
-load: production targets are blocked outright.
-
-A new `TEST_ENV` needs its own `env/.env.<env>` (copied from an example) and a fresh
-`npm run auth`, since `playwright/.auth/<env>/` starts empty.
-
-#### OTP
-
-If the app shows a one-time-passcode screen after login, set `OTP_URL_PATTERN` (a regex
-matching the OTP page URL) in `env/.env.<TEST_ENV>`. Unset means no OTP gate.
-
-- **`OTP_MODE=manual`**: the setup browser (always headed) pauses with `page.pause()`; type the
-  code, click verify, then Resume in the Inspector.
-- **`OTP_MODE=auto`**: `utils/otp/otpFetcher.ts` polls the persona's inbox (Mailsac provider,
-  needs `MAILSAC_API_KEY` in `env/secrets.env`) for a code sent after the login submit.
-
-Every run logs which mode was chosen. **CI never pauses**: a manual OTP gate under `CI`
-fails fast instead of hanging.
-
-### Run profiles
-
-Default profile is **standard**: headless, traces on for every test, video on failure. The
-skill uses it without asking.
-
-| You want | Command |
+| `OTP_MODE` | Behaviour |
 |---|---|
-| Watch it happen, step through it | `npm run test:watch` (UI Mode) |
-| Record a flow for the nav map | `npm run codegen -- --load-storage=<persona>` |
-| A visible browser window, slowed down | `npm run test:headed` |
-| Normal ticket testing | `npm test` |
-| Fast full regression sweep | `npm run test:fast` |
+| `manual` | The setup browser (always headed) pauses: type the code, verify, click Resume in the Inspector |
+| `auto` | Polls Mailsac (`MAILSAC_API_KEY` in `env/secrets.env`) for a code sent after the submit |
+| unset | `auto` when `MAILSAC_API_KEY` is set, else `manual` |
 
-UI Mode is the better answer for "I want to see what's being tested": you can stop, scrub
-back, and inspect the DOM at any step. Full option set:
-`references/playwright-capabilities.md`.
+Under `CI` a manual gate fails instead of hanging.
 
-### Useful phrasings
+---
+
+## Part D: the daily loop
+
+One Claude Code session per ticket, one engineer, start to finish. Open the session in this
+repository and say `Test PROJ-123`. The skill gathers the ticket, proposes a plan (check it
+before saying go), extends existing specs, runs them, records verified commands and hands back a
+coverage table. Open the report (`npm run report -w apps/<app>`), review traces on anything red,
+and do the manual work the table lists. After a dev fix, in the same session:
+`Dev pushed the fix for PROJ-123. Run it again.`
 
 | You want | Say |
 |---|---|
 | Full run for a ticket | `Test PROJ-123` |
 | Plan an epic | `Plan testing for PROJ-100 and its stories` |
 | API coverage only | `Test PROJ-123, API tests only` |
-| Just the plan, no code yet | `What's the test plan for PROJ-123?` |
+| Just the plan | `What's the test plan for PROJ-123?` |
 | Watch it run | `Test PROJ-123 and let me watch it` |
-| Capture a new path | `Add a nav map flow for the settings page` |
-| Old ticket, no AC | `Test PROJ-45, there's no AC, work from the description` |
-| Check what is missing | `What acceptance criteria on PROJ-123 can't be automated?` |
+| Capture a new path | `Add a nav map flow for the settings page in apps/<app>` |
+| Start on a new application | `Test this application: <URL>` |
 
-### Commands worth knowing
+### Run profiles
 
-```bash
-npm test -- --project=admin          # one persona
-npm run test:api                     # API tests only
-npm run test:smoke                   # @smoke-tagged subset
-npm run report                       # serve the last HTML report
-npm run codegen                      # record a new flow for the nav map
-npm run auth                         # refresh expired persona sessions
-npm run auth:adhoc                   # log in as a one-off account, by hand
-npm run debug                        # step through a failing test
-npm run dashboard                    # build the QA dashboard
-npm run check                        # pre-PR checks against origin/main
-npx playwright show-trace test-results-archive/<stamp>/<test-folder>/trace.zip  # an old failure's trace
-```
+| You want | Command |
+|---|---|
+| Normal ticket testing (standard) | `npm run test -w apps/<app>` |
+| Watch it, step through it (UI Mode) | `npm run test:watch -w apps/<app>` |
+| A visible browser, slowed down | `npm run test:headed -w apps/<app>` |
+| Regression sweep (fast) | `npm run test:fast -w apps/<app>` |
+| Record a flow | `npm run codegen -w apps/<app> -- --load-storage=<persona>` |
+| Rerun one test | its block in `apps/<app>/docs/run-commands.md` |
+| An archived failure's trace | `npx playwright show-trace apps/<app>/test-results-archive/<stamp>/<test-folder>/trace.zip` |
 
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
 |---|---|---|
-| Every test fails at login | Saved sessions expired | `npm run auth` |
-| One test fails, passed yesterday | Shared data changed under it | The test asserts on a pre-existing row. Make it create its own data. |
-| Selector not found | Markup changed | Update the nav map, not the individual spec. Ask devs for a `data-testid`. |
+| Every test fails at login | Saved sessions expired | `npm run auth -w apps/<app>` |
+| `The working directory is on d: but the framework resolves to D:` | A run bypassed the app's npm scripts | Run through `npm run <script> -w apps/<app>` |
+| `No application found` | A `void` command ran outside an app folder | Run it as `npm run <script> -w apps/<app>` |
+| `BASE_URL is not set in apps/<app>/env/.env.<env>` | No env file for that `TEST_ENV` | Copy the example file and fill it |
+| One test fails, passed yesterday | Shared data changed under it | The test asserts on a pre-existing row: make it create its own data |
+| Locator not found | Markup changed | Rerun discovery or update the page object, fix the nav map, ask devs for a `data-testid` |
 | Whole suite red at once | Environment mid-deploy or down | Check the environment, then re-run |
-| Passes locally, fails for a colleague | Test depends on a personal sandbox user | Move it to a shared persona |
-| `npm run report` shows an empty report | The last command was `--list` (a dry run) | Playwright regenerates the report on `--list`. Rerun the real test. |
-
----
+| `npm run report` shows an empty report | The last command was a `--list` dry run | Rerun the real test |
 
 ## What this does not cover
 
-- **Anything needing a real third-party system on the other end.** Live integration
-  handshakes still need manual verification.
-- **Load and performance testing.** Different tooling.
-- **Visual and design review.** Playwright can screenshot-diff, but judging whether something
-  looks right is human work.
-- **Exploratory testing.** Automating regression is meant to buy time for this.
+Live third-party integrations, load and performance testing, visual design review, exploratory
+testing. Automating regression buys time for these.
 
-## Training the team
+## Expectations
 
-Three things, maybe half a day total.
-
-1. **The nav map is where paths live.** If a flow is missing, capture it, mark it
-   `unverified`, commit it. If a flow is broken, fix the map, not just the spec that failed.
-2. **Reading a trace.** Open the report, click the failed test, scrub the timeline, inspect the
-   DOM before and after the failing step.
-3. **The plan step is a checkpoint, not a formality.** A misread caught there costs a minute;
-   caught after the spec is written and run, it costs an hour.
-
-What does **not** need teaching: Playwright syntax. QA reads the plan, reviews the traces, and
-judges the result.
-
-## Realistic expectations
-
-The first ticket through a feature area will be **slower** than testing it by hand. The nav map
-and the persona accounts are the investment, paid back over the next few tickets in the same
-area. The larger payoff is that coverage accumulates sprint over sprint instead of being
-rewritten.
+The first ticket through a feature area is slower than testing it by hand: the nav map, element
+pages and persona accounts are the investment, paid back over the next tickets in that area.

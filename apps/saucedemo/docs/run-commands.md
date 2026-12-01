@@ -26,17 +26,17 @@ Runs every test in `tests/manuals/screens.spec.ts`, in every project.
 npm run manuals -w apps/saucedemo -- tests/manuals/screens.spec.ts --retries=0
 ```
 
-Verified 2026-12-01 on `dev` in 20.6s.
+Verified 2026-12-01 on `dev` in 16.3s.
 
 ### Screen manuals › product list
 
 Runs only this test, in project `manuals`, from `tests/manuals/screens.spec.ts`.
 
 ```bash
-npm run manuals -w apps/saucedemo -- tests/manuals/screens.spec.ts:33 --project=manuals --retries=0
+npm run manuals -w apps/saucedemo -- tests/manuals/screens.spec.ts:34 --project=manuals --retries=0
 ```
 
-Verified 2026-12-01 on `dev` in 15.5s.
+Verified 2026-12-01 on `dev` in 11.8s.
 
 ### Screen manuals › sign-in screen
 
@@ -46,7 +46,7 @@ Runs only this test, in project `manuals`, from `tests/manuals/screens.spec.ts`.
 npm run manuals -w apps/saucedemo -- tests/manuals/screens.spec.ts:18 --project=manuals --retries=0
 ```
 
-Verified 2026-12-01 on `dev` in 17.9s.
+Verified 2026-12-01 on `dev` in 13.1s.
 
 ## tests/ui/shop.spec.ts
 

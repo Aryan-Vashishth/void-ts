@@ -1,6 +1,6 @@
 # 0003. Architecture boundaries are enforced by unit tests
 
-**Status:** Accepted (2026-11-30)
+**Status:** Accepted (2026-11-30). Paths superseded by 0020.
 
 ## Context
 void's domain-model audit (2026-07, finding D17) found that invariants "enforced by grep and

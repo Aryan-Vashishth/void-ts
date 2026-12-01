@@ -9,7 +9,7 @@ signs in inside its flows.
 |---|---|
 | `app.config.cjs` | Name `saucedemo`, no personas |
 | `env/` | `settings.env` (committed), `env.dev.example` (copy to `.env.dev`) |
-| `pages/elements/` | Element pages `SauceLoginPage`, `SauceProductsPage`, with `describedAs()` |
+| `pages/elements/shop/` | Element pages of the shop area: `SauceLoginPage`, `SauceProductsPage`, with `describedAs()` |
 | `pages/locators/` | Their locator registries |
 | `fixtures/` | `ui.ts` (UI test base), `envData.ts` (demo account accessors) |
 | `helpers/ShopFlows.ts` | Reusable flows: open sign-in, sign in, sign in as the standard user |

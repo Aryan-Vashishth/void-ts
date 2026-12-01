@@ -1,46 +1,49 @@
-# Element API (prototype)
+# Element API
 
-A TypeScript take on void's element model: pages are typed vocabularies of elements, locators
-live outside code in a registry, and a CLI keeps the two in step. Built on Playwright; actions
-run through the logged `PlaywrightHelper`.
+Pages are typed vocabularies of elements, locators live outside code in a registry, and a CLI
+keeps the two in step. Built on Playwright; every action runs through the logged
+`PlaywrightHelper`. Working example: `apps/saucedemo/`.
 
 ```
-pages/elements/<area>/<Page>.ts         what exists on the page and what it can do (code)
-pages/locators/<Page>/locators.properties   where each element is (data, edited by people and the LLM)
-pages/locators/<Page>/locators.json         generated from the .properties; read at runtime
+apps/<app>/pages/elements/<area>/<Page>.ts            what is on the page and what it can do (code)
+apps/<app>/pages/locators/<Page>/locators.properties  where each element is (edited)
+apps/<app>/pages/locators/<Page>/locators.json        generated from the .properties; read at runtime
 ```
+
+All commands below run from the repository root with `-w apps/<app>`.
 
 ## 1. Declare a page
 
 ```ts
+import { clickable, listable, readOnly, typeable } from '@void-ts/framework/core/elements/capabilities';
+import { definePage } from '@void-ts/framework/core/elements/definePage';
+
 export const LoginPage = definePage('LoginPage', {
   LoginForm: {
-    Credentials: { USERNAME_FIELD: typeable(), PASSWORD_FIELD: typeable() },
-    Buttons: { LOGIN_BUTTON: clickable() },
+    Credentials: {
+      USERNAME_FIELD: typeable().describedAs('The account name to sign in with'),
+      PASSWORD_FIELD: typeable().describedAs("The account's password; shown masked"),
+    },
+    Buttons: { LOGIN_BUTTON: clickable().describedAs('Signs in with the entered username and password') },
   },
   Results: {
-    ROW_TITLES: listable(),
-    OPEN_ROW: clickable<[id: string]>(), // parameterized: its locator uses {0}
+    ROW_TITLES: listable().describedAs('Result titles, in list order'),
+    OPEN_ROW: clickable<[id: string]>().describedAs('Opens that result'), // parameterized: its locator uses {0}
   },
 });
 ```
 
-Groups are PascalCase, elements UPPER_SNAKE (enforced). The path is the registry key, so a
-rename shows up as a missing key plus an orphan in the sync report.
-
-An element can say what it does for the user, which screen manuals print beside its number
-(`docs/decisions/0015`):
-
-```ts
-LOGIN_BUTTON: clickable().describedAs('Signs in with the entered username and password'),
-```
+- Groups are PascalCase, elements UPPER_SNAKE (enforced). The path is the registry key, so a
+  rename shows up as a missing key plus an orphan.
+- Every element MUST have `describedAs('<what it does for the user>')`: screen manuals print
+  it, and a missing one renders as **MISSING**.
 
 | Capability | Roles (registry keys) | Actions / queries |
 |---|---|---|
 | `clickable()` | TRIGGER | `click()`, `hover()` |
 | `typeable()` | INPUT | `type()`, `append()`, `clear()`, `press(key)`, `value()` |
 | `readOnly()` | TEXT | `getText()` |
-| `checkable()` | INPUT | `check()`, `uncheck()` (set the state; Playwright verifies it), `isChecked()` |
+| `checkable()` | INPUT | `check()`, `uncheck()`, `isChecked()` |
 | `selectable()` | INPUT | `select(label)` (native `<select>`) |
 | `dropdown()` | TRIGGER, OPTION | `select(option)` (opens, then picks by exact text) |
 | `listable()` | LIST | `allTexts()`, `count()` |
@@ -48,23 +51,24 @@ LOGIN_BUTTON: clickable().describedAs('Signs in with the entered username and pa
 
 The compiler enforces the capability: `ERROR_BANNER.click()` on a read-only element, `.type()`
 on a button, or `OPEN_ROW.click()` before `.with(id)` do not compile.
-`tests/types/element-api.typecheck.ts` pins these rules and `npm run typecheck` checks it.
+`packages/framework/tests/types/element-api.typecheck.ts` pins these rules; `npm run typecheck`
+checks them.
 
-Each action and query is its own class in `core/actions/` (`ClickAction`, `TypeAction`,
-`SetCheckedAction`, `TextQuery`, ...) that performs or reads itself; a capability method only
-constructs one. A new kind of action is a new class, never a change to the runtime
-(`docs/decisions/0004`, `0005`).
+Each action and query is a class in `packages/framework/core/actions/` (`ClickAction`,
+`TypeAction`, `SetCheckedAction`, `TextQuery`, ...) that performs or reads itself. A capability
+method only constructs one (decisions 0004, 0005).
 
 ## 2. Generate and fill the registry
 
 ```bash
-npm run locators                     # adds `<path>.<ROLE>=` lines for new elements, regenerates JSON
-npm run locators -- --prune          # also removes keys whose element is gone
-npm run locators -- --print LoginPage
-npm run locators -- --check          # CI / pre-PR: fails on missing, empty, orphan, invalid or stale
+npm run locators -w apps/<app>                       # adds `<path>.<ROLE>=` lines for new elements, regenerates JSON
+npm run locators -w apps/<app> -- --prune            # also removes keys whose element is gone
+npm run locators -w apps/<app> -- --print LoginPage  # shows the resolved JSON, writes nothing
+npm run locators -w apps/<app> -- --check            # fails on missing, empty, orphan, invalid or stale
+npm run locators:check                               # --check for every app (CI)
 ```
 
-Values infer their strategy from a prefix:
+Values name their strategy with a prefix:
 
 ```properties
 LoginForm.Buttons.LOGIN_BUTTON.TRIGGER=role=button name="Log in"
@@ -74,125 +78,111 @@ Results.OPEN_ROW.TRIGGER=role=row name=/{0}/ >> role=link
 Legacy.THING.TEXT=//div[@id='legacy']
 ```
 
-`role=`, `label=`, `placeholder=`, `text=`, `testid=`, XPath (`//`, `xpath=`) and CSS (the
-default, `css=`). `" >> "` scopes each step inside the previous one. In text, `"quoted"` is
-exact, `/regex/i` is a regex, and bare text is a case-insensitive substring.
+- Strategies: `role=`, `label=`, `placeholder=`, `text=`, `testid=`, XPath (`//`, `xpath=`),
+  CSS (`css=`, and any value no other strategy claims). Syntax:
+  `packages/framework/core/locators/strategy.ts`.
+- `" >> "` scopes each step inside the previous one. In text, `"quoted"` is exact, `/regex/i` is
+  a regex, bare text is a case-insensitive substring.
+- An unknown `word=` prefix (`testId=`, `lable=`) throws `LocatorSyntaxError`, so `--check`
+  catches the typo (0007).
+- A comment directly above a key survives sync (0011). Use it for why a locator is scoped or
+  which ticket asks for a test id.
+- NEVER edit `locators.json`.
 
-An unknown `word=` prefix (`testId=`, `lable=`) is an error, not CSS, so `--check` catches the
-typo (`docs/decisions/0007`).
+## 3. Fill values from the live page (discovery)
 
-A comment directly above a key survives `npm run locators`; use it for why a locator is scoped
-or which ticket asks for a test id (`docs/decisions/0011`):
+`packages/framework/core/locators/discover.ts` reads a region's ARIA snapshot and writes only
+values it verified unique on the live page. NEVER hand-write a value discovery can produce.
 
-```properties
-# Two Save buttons exist; this is the footer one. Test id requested in APP-512.
-Form.Buttons.SAVE.TRIGGER=role=contentinfo >> role=button name="Save"
-```
+| Situation | Command |
+|---|---|
+| Fill empty keys of an existing page, screen reachable by URL | `npm run locators:discover -w apps/<app> -- --url <path> --fill <Page>` |
+| Create a new page from a screen reachable by URL | `npm run locators:discover -w apps/<app> -- --url <path> --scaffold <Page> --dir <area>` |
+| Screen behind clicks | In a spec, at that state: `await discoverLocators(page, { fill: <Page> })` or `{ scaffold: { name: '<Page>', dir: '<area>' } }`; run that one test; remove the call |
 
-## 3. Generate values from the live page (discovery)
+CLI options: `--persona <persona>` (open with that saved session), `--region "<locator>"` (read
+only that part), `--headed`, `--force` (let `--scaffold` overwrite). `discoverLocators` is
+imported from `@void-ts/framework/core/locators/discover`.
 
-`core/locators/discover.ts` reads a region's ARIA snapshot and writes registry values it has
-verified on the live page, so locators are produced, not hand-typed.
-
-```bash
-# a screen a URL reaches (path against BASE_URL, or an absolute URL)
-npm run locators:discover -- --url /login --fill LoginPage
-npm run locators:discover -- --url /settings --persona admin --region "role=main" --scaffold SettingsPage --dir admin
-```
-
-```ts
-// a screen behind clicks: call it at that state in a spec, run the one test, then remove the call
-await discoverLocators(page, { fill: LoginPage });                       // after triggering the error banner
-await discoverLocators(page, { region: 'role=dialog', scaffold: { name: 'EditUserDialog', dir: 'users' } });
-```
-
-- **fill** an existing page's EMPTY keys. Each element is matched by role compatibility (its
-  capability) and name words (plus role words: ERROR_BANNER matches an `alert`, PAGE_TITLE a
-  `heading`). A value is written only if the best match is unique on the page and unambiguous.
-  Set values are never touched.
-- **scaffold** a new page: every named control, heading, alert or status becomes an element,
-  grouped by its nearest form, dialog, navigation or landmark; repeated identical controls
-  become one list. Review the generated file: rename, regroup, delete what no test needs, then
-  `npm run locators -- --prune`.
-- Locator preference: `role=X name="Y"` if unique, else scoped by the nearest named container,
-  else a nameless role that is unique (`role=alert`). Anything else is reported, not guessed.
-- The report (logged, attached to the test, or `.locator-discovery/` from the CLI) lists every
-  key as filled, created, already set, ambiguous, no match or skipped, plus the snapshot it read,
-  with password values and secret env values masked (`docs/decisions/0009`).
-
-What it will not do, by design: invent a `{0}` template, fill lists or dropdown options (no
-stable name to match), or pick between equal candidates. It also can't tell that an accessible
-name is state-dependent ("Cart, empty" becomes "Cart, 1 item"); an ambiguous result there is
-correct, and a reviewer should prefer a test id.
+- **fill** writes a value only when the best match is unique and unambiguous. Set values are
+  never touched.
+- **scaffold** writes `pages/elements/<area>/<Page>.ts` and a filled registry: every named
+  control, heading, alert or status, grouped by its nearest form, dialog, navigation or
+  landmark. Then rename, regroup, delete what no test needs, add `describedAs()`, and run
+  `npm run locators -w apps/<app> -- --prune`.
+- The report (logged; attached to the test, or under `apps/<app>/.locator-discovery/` from the
+  CLI) lists every key as `filled`, `created`, `already set`, `ambiguous`, `no match` or
+  `skipped`. Password values and secret env values are masked (0009).
+- Discovery never invents a `{0}` template, never fills lists or dropdown options, and never
+  picks between equal candidates. Those keys need a value from you. A state-dependent name
+  ("Cart, empty") is correctly `ambiguous`: ask the dev team for a test id.
 
 ## 4. Use it in a spec
 
 ```ts
-import { test, expect } from '../../fixtures/pageFixtures';
-import { flow, navigateTo } from '../../core/actions';
+import { flow, navigateTo } from '@void-ts/framework/core/actions';
+import { test, expect } from '../../fixtures/ui';
+import { LoginPage } from '../../pages/elements/auth/LoginPage';
 
-const signIn = (u: string, p: string) =>
-  flow(navigateTo('/login'), USERNAME_FIELD.type(u), PASSWORD_FIELD.type(p), LOGIN_BUTTON.click());
+const { LoginForm, Results } = LoginPage;
 
 test('...', async ({ app }) => {
-  await app.run(...signIn(user, password));          // actions: values until run
-  expect(await app.read(Header.TITLE.getText())).toBe('Home');
-  await expect(app.locate(Results.ROW_TITLES)).toHaveCount(3);   // retrying assertions
+  await app.run(navigateTo('/login'), LoginForm.Credentials.USERNAME_FIELD.type(user));   // actions are values until run
+  expect(await app.read(Results.ROW_TITLES.count())).toBeGreaterThan(0);                 // one-shot read
+  await expect(app.locate(Results.ROW_TITLES)).toHaveCount(3);                            // retrying assertion
   await app.run(Results.OPEN_ROW.with('A-17').click());
 });
 ```
 
-Every step goes through `app.run` or `app.read` (navigation too: `app.navigate(url)` runs a
-`NavigateAction`). Each step is logged at debug; a failure is logged at error naming the step
-(`step 2/4: type Password Field (7 chars)`) and rethrown unchanged. `app.locate` is the one
-escape hatch, for Playwright's retrying `expect` (`docs/decisions/0006`).
-
-Working example: `tests/examples/saucedemo-elements.spec.ts` (run `npm run test:examples`).
-Unit tests (actions, queries, registry, grammar, architecture rules): `npm run test:unit`.
+- Every step goes through `app.run` or `app.read`; `app.navigate(url)` runs a `NavigateAction`.
+  Each step logs at debug; a failure logs at error naming the step and is rethrown unchanged.
+- `app.locate` is the one escape hatch, for Playwright's retrying `expect` (0006).
+- A sequence used by more than one spec is a static method returning `flow(...)` on a class in
+  `apps/<app>/helpers/` (example: `apps/saucedemo/helpers/ShopFlows.ts`).
 
 ## 5. Screen manuals
 
-`new ScreenManual(app).capture(LoginPage, { screen: 'login', title: 'Sign in' })` numbers every
-element of the page that is on screen, screenshots it with the badges and writes
-`docs/nav-map/screens/login.png` plus a legend `login.md` (number, element, type, what it
-does). Put such calls in specs tagged `@manual`; `npm run manuals` runs only those. Example:
-`tests/examples/saucedemo-manual.spec.ts`.
+In a manuals-layer spec (`apps/<app>/tests/manuals/`), bring the screen to the state worth
+documenting, then:
+
+```ts
+import { ScreenManual } from '@void-ts/framework/utils/manual/ScreenManual';
+
+await new ScreenManual(app).capture(LoginPage, { screen: 'sign-in', title: 'Sign in' });
+```
+
+`npm run manuals -w apps/<app>` writes `apps/<app>/docs/nav-map/screens/sign-in/page.md` and
+`images/sign-in.png`. Each on-screen element gets a `#id` callout (`#login-button`); page.md
+lists `#id`, element, type and description, then the elements not on the screen and why
+(0019). Example: `apps/saucedemo/tests/manuals/screens.spec.ts`.
 
 ## How it differs from void (Java)
 
 | void | here |
 |---|---|
-| nested interfaces of enums implementing capability interfaces | `definePage()` tree of capability factories; same compile-time guarantees, checked by `tsc` |
-| `ElementRole` enum | `ElementRole` const (TRIGGER, INPUT, TEXT, LIST, OPTION so far) |
-| `.properties` + `locators.json`, `JsonMigratorCli --sync/--prune/--print` | same files, `npm run locators` with the same modes plus `--check` |
+| nested interfaces of enums implementing capability interfaces | `definePage()` tree of capability factories, checked by `tsc` |
+| `ElementRole` enum | `ElementRole` const (TRIGGER, INPUT, TEXT, LIST, OPTION) |
+| `JsonMigratorCli --sync/--prune/--print` | `npm run locators` with the same modes plus `--check` |
 | XPATH / CSS / ID / NAME strategies | role, label, placeholder, text, testid, XPath, CSS, with `>>` scoping |
 | `Flow.of(...)`, `app.run`, `app.reader().query` | `flow(...)`, `app.run`, `app.read` |
-| concrete action classes (ADR-014), capabilities describe (ADR-013) | same: one class per action and query in `core/actions/` |
-| facade never exposes resolution (ADR-011) | **departure:** `app.locate` exists, because Playwright's retrying `expect` needs a Locator (decision 0006) |
-| session operations through the pipeline (ADR-022) | same: navigation is a `NavigateAction` run by `app.run` |
-| `UIEngine` with its own waits and retries | none: Playwright auto-waits; no engine abstraction until a second engine exists (decision 0002) |
-| profiles (SAFE, RELIABLE, ...) and hooks per action | none yet: Playwright's actionability checks cover SAFE; app-specific hooks get added at the action or runner level when an app needs one (decision 0005) |
-| `%s` placeholders, `.with()` checked at runtime | `{0}` placeholders, argument types checked by the compiler, counts checked at runtime |
-| keys `Page.Enum.CONSTANT.ROLE` | keys omit the page (the folder names it): `Group.CONSTANT.ROLE`; the JSON nests under the page |
-| no custom exceptions | `VoidError` subclasses (decision 0008) |
+| facade never exposes resolution (ADR-011) | departure: `app.locate` exists for retrying `expect` (0006) |
+| `UIEngine` with its own waits and retries | Playwright directly; no engine abstraction (0002) |
+| profiles and hooks per action | none; Playwright's actionability checks (0005) |
+| `%s` placeholders | `{0}` placeholders, argument types checked by the compiler |
+| keys `Page.Enum.CONSTANT.ROLE` | keys omit the page (the folder names it): `Group.CONSTANT.ROLE` |
+| no custom exceptions | `VoidError` subclasses (0008) |
 
-**Same word, different meaning** (watch when moving between the two codebases):
+Same word, different meaning:
 
 | Name | void | here |
 |---|---|---|
 | Checkable | extends Clickable, role TRIGGER | own capability, role INPUT |
-| Selectable | custom dropdown: TRIGGER + LIST | native `<select>`, role INPUT; the custom one is `dropdown()` (TRIGGER + OPTION) |
-| Hover | `Hoverable`, a ReadOnly subtype with TOOLTIP_CONTENT | `hover()` on `clickable()`; no tooltip role yet |
-| Profile | per-action hook profile | run profile (`QA_PROFILE`); per-action settings would be called a policy |
+| Selectable | custom dropdown: TRIGGER + LIST | native `<select>`, role INPUT; the custom one is `dropdown()` |
+| Hover | `Hoverable`, a ReadOnly subtype | `hover()` on `clickable()` |
+| Profile | per-action hook profile | run profile (`QA_PROFILE`); per-action settings would be a policy |
 
 ## Not built yet
 
 Tables (row, column, cell roles), searchable and multi-select dropdowns, uploads, frames as a
-scope, and the skill's workflow rewritten around elements instead of page objects (which of
-the two is canonical is an open team decision, decision 0006). Locator families (void's
-`LocatorFamily`: sibling elements sharing one key, the argument derived from the element
-name). For discovery: proposing a parameterized element when siblings share a phrase with a
-varying part ("View details for <product>" -> `[name="View details for {0}"]`), and reading
-test ids and anchors (`data-testid`, `data-test`, `id`, `name`, rejecting generated ids, as
-void's region-snapshot plan does) as alternatives when an accessible name looks
-state-dependent.
+scope, locator families (void's `LocatorFamily`). Discovery does not yet propose parameterized
+elements or read test ids as alternatives to state-dependent names.

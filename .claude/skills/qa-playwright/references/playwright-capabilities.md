@@ -56,7 +56,7 @@ someone who did not write the test.
 
 ### UI Mode **[available, usually what you actually want]**
 ```bash
-npm run test:watch
+npm run test:watch -w apps/<app>
 ```
 An interactive runner: pick tests from a sidebar, watch them execute, time-travel through
 each step, see the DOM at any point, and a locator picker that highlights elements as you
@@ -64,29 +64,30 @@ hover. A better answer than a headed browser for "I want to see what's being tes
 
 ### Headed browser **[off by default]**
 ```bash
-npm run test:headed
+npm run test:headed -w apps/<app>
 ```
 Real visible browser window, slowed by `QA_SLOWMO` (ms between actions). Without slow motion
 a headed run is too fast to learn anything from.
 
 ### Debug mode **[available]**
 ```bash
-npm run debug
+npm run test:headed -w apps/<app> -- <spec>:<line> --project=<project> --debug
 ```
-Opens the Playwright Inspector: step through action by action, with a live locator
-explorer. For when a test is failing and you don't know why.
+Playwright's `--debug` option opens the Inspector: step through action by action, with a live
+locator explorer. For when a test is failing and you don't know why. There is no separate
+debug script.
 
 ### Codegen **[available, used for the nav map]**
 ```bash
-npm run codegen
-npm run codegen -- --load-storage=user
-npm run codegen -- --save-storage=adhoc
+npm run codegen -w apps/<app>
+npm run codegen -w apps/<app> -- --load-storage=<persona>
+npm run auth:adhoc -w apps/<app>          # codegen with --save-storage=adhoc
 ```
-Records clicks into code as you go. `--save-storage` is how a QA engineer logs in with
-their own account without a password ever entering a chat or a file. This wraps
-`npx playwright codegen`, resolving `BASE_URL` from `env/.env.<TEST_ENV>` and a bare
-`--save-storage`/`--load-storage` slot name (no path separator) to
-`playwright/.auth/<TEST_ENV>/<slot>.json`.
+Records clicks into code as you go. `--save-storage` is how a QA engineer logs in with their
+own account without a password entering a chat or a file. `void codegen`
+(`packages/framework/scripts/codegen.mjs`) opens the app's `BASE_URL` from
+`env/.env.<TEST_ENV>` and resolves a bare `--save-storage`/`--load-storage` slot name to
+`apps/<app>/playwright/.auth/<TEST_ENV>/<slot>.json`.
 
 ---
 
@@ -100,10 +101,10 @@ their own account without a password ever entering a chat or a file. This wraps
   a committed baseline. Powerful and high-maintenance: on a shared environment with changing
   data, expect false failures. Leave off until a specific need appears.
 - **Aria snapshots** **[available]**: snapshot the accessibility tree instead of pixels.
-  More stable than screenshot diffing. `utils/helpers/ariaSnapshot.ts` uses it to dump one
-  region's tree for finding locators.
-- **API testing** **[on]**: the `request` fixture gives an HTTP client that inherits
-  `baseURL` and the persona's session. No browser. Most coverage should live here.
+  More stable than screenshot diffing. Locator discovery and `saveAriaSnapshot`
+  (`packages/framework/utils/helpers/ariaSnapshot.ts`) read one region's tree with it.
+- **API testing** **[on]**: the API layer (`tests/api/`) runs with the `request` fixture only:
+  an HTTP client with the project's `baseURL` and the persona's session. No browser.
 
 ---
 
@@ -133,12 +134,13 @@ their own account without a password ever entering a chat or a file. This wraps
 - **Retries** **[1 local, 2 CI]**: a retry distinguishes a genuine failure from a blip.
   Retries also hide flakiness; the run record marks a pass-on-retry as `flaky`.
 - **Tags and grep** **[available]**: tag tests `@smoke`, `@slow`, then `--grep @smoke`.
-  `npm run test:smoke` runs the `@smoke` subset; adopt it early so there is a fast subset to
-  run after every deploy.
+  `npm run test:smoke -w apps/<app>` runs the `@smoke` subset; adopt it early so there is a
+  fast subset to run after every deploy.
 - **Annotations** **[available]**: `test.skip`, `test.fixme`, `test.slow`, and conditional
   skips. Use `test.fixme` for a confirmed bug rather than deleting the test: it stays visible
   in the report as outstanding work.
-- **Projects and dependencies** **[on]**: how personas and the auth setup work.
+- **Projects and dependencies** **[on]**: one project per layer and persona (`ui:user`), each
+  depending on `setup` (the login); built by `defineAppConfig`.
 - **Fixtures** **[available]**: custom fixtures for shared setup, e.g. "a record in a given
   state" as a reusable fixture rather than copy-pasted setup.
 - **Sharding** **[available]**: `--shard=1/4` splits a suite across CI machines.
@@ -148,14 +150,16 @@ their own account without a password ever entering a chat or a file. This wraps
 ## 6. Reporting
 
 Built-in reporters: `list`, `line`, `dot`, `html`, `json`, `junit`, `blob`, `github`.
-Multiple can run at once. Add one in `playwright.config.ts`, **before** the run recorder,
-never with `--reporter` on the command line (that replaces the config's reporters and drops
-the run record).
+Multiple can run at once. A new one goes in the `reporter` list of
+`packages/framework/config/defineAppConfig.ts`, **before** the run recorder, NEVER with
+`--reporter` on the command line (that replaces the config's reporters and drops the run
+record).
 
 - **html** **[on]**: the report QA reads, with traces and screenshots embedded.
-  `npm run report` serves it on localhost.
-- **run recorder** **[on]**: `scripts/run-recorder.mjs` writes `docs/runs/<stamp>.json`
-  after every real run and archives failed or flaky artifacts.
+  `npm run report -w apps/<app>` serves it on localhost.
+- **run recorder** **[on]**: `packages/framework/scripts/run-recorder.mjs` writes
+  `apps/<app>/docs/runs/<stamp>.json` after every real run and archives failed or flaky
+  artifacts.
 - **junit**: XML for CI test-result integrations.
 - **blob**: for merging reports from sharded CI runs.
 - **Attachments** **[available]**: attach files to a test result so they show up in the
@@ -170,9 +174,10 @@ profiles via `QA_PROFILE`. The skill defaults to `standard` and mentions the oth
 
 | Profile | Command | Browser | Trace | Video | For |
 |---|---|---|---|---|---|
-| **watch** | `npm run test:watch` | UI Mode | on | off | "I want to see what it's doing" |
-| **standard** *(default)* | `npm test` | headless | on | on failure | Normal ticket testing |
-| **fast** | `npm run test:fast` | headless | on failure | off | Full regression sweeps |
+| **watch** | `npm run test:watch -w apps/<app>` | UI Mode | on | off | "I want to see what it's doing" |
+| **standard** *(default)* | `npm run test -w apps/<app>` | headless | on | on failure | Normal ticket testing |
+| **fast** | `npm run test:fast -w apps/<app>` | headless | on failure | off | Full regression sweeps |
 
 `watch` uses UI Mode rather than a headed browser because a headed run is too fast to
-learn from. For a visible window: `npm run test:headed`, which adds `slowMo`.
+learn from. For a visible window: `npm run test:headed -w apps/<app>`, which adds `slowMo`.
+Profiles are defined in `packages/framework/config/defineAppConfig.ts` (`RUN_PROFILES`).

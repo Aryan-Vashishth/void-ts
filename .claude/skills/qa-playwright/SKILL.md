@@ -3,596 +3,497 @@ name: qa-playwright
 description: >-
   Turn a Jira ticket, story or epic into runnable Playwright tests against the configured QA
   environment, then report which acceptance criteria are covered by automation and which
-  still need a human. Use this whenever someone gives a Jira ticket key and asks to test, QA,
-  verify, or regression-check it; asks to write, update, or extend tests for a feature; asks
-  to re-test after a dev fix; or asks what still needs manual testing. Also use it whenever
-  the request touches Playwright, test plans, test cases, test coverage, traces, navigation
-  paths, or QA of a feature in the application under test, even if Playwright is never
+  still need a human. Also explores a new application end to end when asked to "test this
+  application" (or given an app name or URL with no ticket): scaffolds its package, maps its
+  screens, generates screen manuals and writes the first specs. Use this whenever someone
+  gives a Jira ticket key and asks to test, QA, verify, or regression-check it; asks to write,
+  update, or extend tests for a feature; asks to re-test after a dev fix; asks what still
+  needs manual testing; or asks to test or onboard an application. Also use it whenever the
+  request touches Playwright, test plans, test cases, test coverage, traces, navigation paths,
+  screen manuals, or QA of a feature in an application under test, even if Playwright is never
   mentioned by name.
 ---
 
 # QA: Playwright runner
 
-Takes a Jira ticket, produces or extends a Playwright spec, runs it against the configured QA
-environment (`TEST_ENV`), and hands back a coverage table telling QA exactly what is left to
-do by hand.
+Two workflows on one platform:
+
+- **Ticket workflow**: a Jira ticket becomes extended or new specs, a run, a coverage table and
+  a coverage record.
+- **Exploration workflow**: "test this application" (or an app name or URL with no ticket)
+  becomes a new app package, a nav map, screen manuals, first specs and verified commands.
+
+Every application under test is its own package, `apps/<app>/`. Every command names it
+(`-w apps/<app>`). Identify the app first; if the request does not make it clear, ask which
+app (list `apps/`).
 
 ## What this is for, and what it is not
 
-This exists to remove the repetitive part of QA (clicking the same regression paths every
-sprint) so the team spends its time on exploratory testing, integration edge cases, and
-judgement calls.
+It removes the repetitive part of QA (clicking the same regression paths every sprint) so the
+team spends its time on exploratory testing, integration edge cases and judgement calls.
 
-It does **not** decide whether a ticket passes. A green run is evidence, not a verdict. The
-QA engineer reads the report and decides. Never write "ticket can be closed."
-
-It does not build or run the application. Tests execute against a deployed environment.
-There is no local app build and no database involved. That is deliberate, and reintroducing
-any of it defeats the purpose.
-
-Red-green (deliberately breaking the code to prove a test catches it) is a **developer**
-discipline in the app repo. QA's equivalent signal is the same test failing when the
-feature is broken.
+- It does not decide whether a ticket passes. A green run is evidence, not a verdict. NEVER
+  write "ticket can be closed."
+- It does not build or run the application. Tests execute against a deployed environment, with
+  no local build and no database.
+- Red-green (breaking code to prove a test catches it) is a developer discipline in the app
+  repo. QA's signal is the same test failing when the feature is broken.
 
 ## Working agreement
 
-**One Claude Code session per ticket, one QA engineer, start to finish.** Plan, write, run,
-dev fixes, re-run, close: all in that session. This is what makes test cases get
-*maintained* rather than recreated each sprint, which is the core problem this solves.
+- One Claude Code session per ticket (or per exploration), one QA engineer, start to finish.
+- Run the session from this repository. If the working directory is an application repo, stop
+  and say so.
+- Before context fills, write everything durable back to the repo (specs, nav-map entries, a
+  note on the ticket) so a fresh session can resume. NEVER carry undocumented state in
+  conversation.
+- A step that is blocked (missing credentials, an OTP you cannot get, an environment that is
+  down, an attachment you cannot open) is reported to the engineer with what is missing. NEVER
+  work around it.
 
-Run the session from the **test repo**, not an application repo. If the working directory is
-an application repo, stop and say so: that is the wrong place and nothing here works
-correctly from it.
+## Before you start (every session)
 
-If a session runs long and context fills, write everything durable back to the repo
-first (specs, nav map entries, and a short note on the ticket) so a fresh session can
-resume without losing ground. Never carry undocumented state in conversation.
+For `apps/<app>/`, check:
 
-## Before you start
+1. `apps/<app>/env/.env.<TEST_ENV>` exists and has `BASE_URL` (and persona credentials when
+   `app.config.cjs` declares personas).
+2. For an app with personas: `apps/<app>/playwright/.auth/<TEST_ENV>/` has a session file per
+   persona, or `npm run auth -w apps/<app>` succeeds.
 
-Check: `playwright.config.ts` exists, `playwright/.auth/<TEST_ENV>/` has saved session
-files, and `env/.env.<TEST_ENV>` has `BASE_URL` and persona credentials.
+If either fails, stop and point at `references/setup.md`. NEVER improvise an environment.
 
-If any of that is missing, stop and point at `references/setup.md`. Do not improvise an
-environment: a half-configured run produces failures that look like bugs and burns the
-team's trust in the whole approach.
+## App and layer isolation
+
+Enforced by `packages/framework/tests/unit/architecture.spec.ts` (`npm run test:unit`).
+
+- An app MUST import the framework only as `@void-ts/framework/...`. It NEVER imports the
+  framework by relative path and NEVER imports another app.
+- The framework NEVER imports an app or the template.
+- API specs (`tests/api/`) NEVER import the app's `pages/` or `fixtures/ui`, NEVER import
+  `@void-ts/framework/fixtures/ui`, `core/runtime`, `core/elements` or `pages`, and NEVER use
+  the `page`, `app` or `context` fixtures. They use `request` and API clients from `helpers/`.
+- UI specs (`tests/ui/`) and manuals specs (`tests/manuals/`) import `test`/`expect` from the
+  app's `fixtures/ui`. UI specs NEVER import `fixtures/api`.
+- Test runs ALWAYS go through the app's npm scripts (`npm run <script> -w apps/<app>`). NEVER
+  `npx playwright test`.
 
 ## Engineering rules
 
-The platform must stay clean and readable for years, tests included. Before changing anything
-under `core/`, `pages/`, `utils/`, `fixtures/`, `scripts/` or `tests/unit/`, read
-`references/engineering-rules.md` (the rules) and `references/framework-architecture.md` (where
-things live). The ones broken most often:
+Before changing anything under `packages/framework/`, read `references/engineering-rules.md`
+and `references/framework-architecture.md`. The rules broken most often:
 
-- **Strict OOP.** Behaviour that varies by kind is a method on a class, chosen by
-  polymorphism: never a `switch`/`if` chain on a kind or type string. A new action, query or
-  locator strategy is a new class; the runtime does not change. Elements describe, actions
-  execute; no execution policy on a capability.
-- **Nothing hardcoded.** Env data through `requireEnv`, locators only in registries or page
-  objects, no app-specific selector or wait in framework code, named constants for tunables.
-- **Logging at every level** through `@void.01/advanced-logger` with the category that names the
-  act (`info.checkbox`, `error.failed`, ...): debug for mechanics, info for what the user did,
-  warn for degraded, error naming the failed step. Never `console.*`.
-- **Unit tests** for every framework change, offline (`npm run test:unit`).
-- **Decisions are recorded** in `docs/decisions/` (ADR) in the same change, and this skill and
-  `ARCHITECTURE.md` are updated when layout, layers or rules change.
+- Strict OOP: varying behaviour is a method on a class, never a `switch`/`if` chain on a kind or
+  type string. A new action, query, strategy or layer is a new class or table entry.
+- Nothing hardcoded: env data through `requireEnv`, locators only in registries or page objects.
+- Logging through `@void.01/advanced-logger` at the right level and category. NEVER `console.*`.
+- Unit tests for every framework change (`npm run test:unit`).
+- An ADR, this skill and `ARCHITECTURE.md` updated in the same change when layout or rules change.
+
+## Screen style: element pages or page objects
+
+- A new screen MUST be an element page (`apps/<app>/pages/elements/<area>/<Page>.ts`), created
+  and filled by discovery. Specs act on it through `app.run()` / `app.read()`.
+- A screen that already has a page object (`apps/<app>/pages/appPages/`) keeps it. NEVER mix
+  both styles in one spec.
+- The sign-in screen is ALWAYS a page object, `pages/appPages/LoginPage.ts`, implementing
+  `LoginForm` (`@void-ts/framework/auth/LoginForm`): the framework's login flow drives it.
 
 ---
 
-## Workflow
+## Exploration workflow
+
+Use when the engineer says "test this application" or names an app or URL with no ticket. Run
+every step in order. Each step names its exact command.
+
+1. **Scaffold the app.** Pick a kebab-case name and run `npm run new-app -- <name>`. It creates
+   `apps/<name>/` from `templates/app/` and links the workspace. Rewrite the copied
+   `apps/<name>/README.md` for this app (what it tests, a table of what it contains, its
+   MUST/NEVER rules) and keep it current as files are added.
+2. **Fill the environment and config.**
+   1. `cp apps/<name>/env/env.dev.example apps/<name>/env/.env.dev`. Set `BASE_URL`. The engineer
+      fills persona credentials; NEVER ask for or type a password.
+   2. `apps/<name>/app.config.cjs`: one persona per user type, each with its own
+      `emailVar`/`passwordVar`; add both keys to every `apps/<name>/env/env.*.example`. An app
+      with no login: `personas: []`, `adhocSlots: []`, delete `tests/auth.setup.ts` and
+      `pages/appPages/LoginPage.ts`, and skip steps 3 and 4.
+3. **Capture the login.** `npm run codegen -w apps/<name>`. Record the sign-in form's
+   locators (and the OTP screen, if any) into `apps/<name>/pages/appPages/LoginPage.ts`, which
+   implements `LoginForm`. Set `LOGIN_PATH` (and `OTP_URL_PATTERN` if there is an OTP gate) in
+   every env file. Write `#### flow: login` in `apps/<name>/docs/nav-map/_auth.md`.
+4. **Save sessions.** `npm run auth -w apps/<name>`. It MUST pass before any further step.
+5. **Map the screens.** For each screen in scope, one area at a time:
+   1. Create the element page with discovery:
+      `npm run locators:discover -w apps/<name> -- --url <path> --scaffold <Page> --dir <area> [--persona <persona>]`.
+      For a screen reached only by clicks, call `discoverLocators(page, { scaffold: { name: '<Page>', dir: '<area>' } })`
+      in a spec at that state, run that one test, then remove the call.
+   2. Edit the generated page: rename to domain names, regroup, delete what no test needs.
+   3. `npm run locators -w apps/<name> -- --prune`, then fill each `ambiguous`, `no match` or
+      `skipped` key the report lists (lists, `{0}` templates, test ids). NEVER hand-write a value
+      discovery produced or can produce.
+6. **Write the nav map.** Per area: `apps/<name>/docs/nav-map/<area>.md` with one
+   `#### flow: <outcome>` entry per path, `Status: unverified`, and its row in
+   `apps/<name>/docs/nav-map.md`. Quirks go in `_environment.md`, endpoints in `_api.md`.
+   Format: `references/nav-map-template.md`.
+7. **Capture screen manuals.**
+   1. Give every element `describedAs('<what it does for the user>')`.
+   2. Create `apps/<name>/tests/manuals/screens.spec.ts`: one test per screen that brings it to
+      the state worth documenting and calls
+      `new ScreenManual(app).capture(<Page>, { screen: '<screen>', title: '<Title>' })`.
+   3. `npm run manuals -w apps/<name>`.
+   4. Link each screen from its area file under `## Screens` as
+      `- [<Title>](screens/<screen>/page.md)`.
+8. **Write the specs.** Per area: `apps/<name>/tests/ui/<area>.spec.ts` and, when the app has an
+   API, `apps/<name>/tests/api/<area>.spec.ts`. Reusable action sequences go in
+   `apps/<name>/helpers/<Area>Flows.ts`; API clients in `apps/<name>/helpers/`, taking a
+   `request`. Replace or delete the template's examples (`tests/ui/home.spec.ts`,
+   `tests/api/health.spec.ts`, `pages/appPages/HomePage.ts`, the `HOME_PATH`, `HEALTH_PATH` and
+   `QA_SAMPLE_SEARCH_TERM` keys). Rules: `references/writing-specs.md`.
+9. **Run them.** One test while debugging:
+   `npm run test:fast -w apps/<name> -- <spec>:<line> --project=<project> --retries=0 --max-failures=1`.
+   Then the whole app once: `npm run test -w apps/<name>`. Triage every failure (ticket step 8).
+   Flip each flow a passing test uses to `verified`, citing the run record.
+10. **Record verified commands.** `npm run commands -w apps/<name>`. Commit
+    `apps/<name>/docs/run-commands.md` and `run-commands.json`.
+11. **Pre-PR.** Ticket step 10.
+12. **Hand off**: the areas mapped, the screens captured, the specs and their results, every
+    blocked step and what it needs.
+
+The rules of the ticket workflow apply here too: no inline locators, no fixed sleeps, no
+hand-written locator discovery can produce, no weakened assertion, a blocked step reported and
+never worked around.
+
+---
+
+## Ticket workflow
 
 ### 1. Gather the full ticket context
 
-Fetch the issue with the Atlassian tools (`getJiraIssue`). Then, before reading anything
-into it, walk the tree:
+Fetch the issue with the Atlassian tools (`getJiraIssue`). Then walk the tree:
 
-- **If it is an Epic**: find its children (`searchJiraIssuesUsingJql` with
-  `parent = <KEY>`, and check `"Epic Link" = <KEY>` for older-style links). Plan across the
-  whole epic, but run per story. An epic-wide single run produces a report nobody can act
-  on.
-- **If it is a Story or Task**: fetch its subtasks and any linked issues. A
-  "blocks" or "relates to" link often carries a constraint the AC omits.
-- **Always read the comments.** They carry the real detail: a developer explaining what
-  actually changed, a previous QA round's finding, a scope cut nobody updated the
-  description for.
-- **Read a `## Notes` section if present.** It holds rationale and background attached to
-  the ticket that isn't itself a testable criterion (a compliance citation, why a limit is
-  set where it is): useful context, not something to turn into a test.
+- **Epic**: find its children (`searchJiraIssuesUsingJql` with `parent = <KEY>`, and
+  `"Epic Link" = <KEY>` for older links). Plan across the epic, run per story.
+- **Story or Task**: fetch its subtasks and linked issues. A "blocks" or "relates to" link
+  often carries a constraint the AC omits.
+- **Always read the comments.** They carry what actually changed, earlier QA findings and scope
+  cuts.
+- A `## Notes` section is background, not a testable criterion.
 
 State what you found before planning: "PROJ-123 is a story with 3 subtasks; subtask 2 is
-back-end only, so it has no UI criteria."
+back-end only, so it has no UI criteria." Name the app the ticket belongs to.
 
-#### Attachments and references
+**Attachments.** If the description, AC or comments reference an attachment, design, mockup or
+document, get it before planning. If it cannot be retrieved or rendered, stop and ask the
+engineer to paste it: "AC2 references an attached mockup I can't open. Paste it in and I'll
+continue." NEVER infer what a design shows.
 
-If the description, AC, or comments say **"see attached"**, "as per design", "refer to the
-mockup", or point at a screenshot, Figma frame, or document, **get it before planning.**
+**No proper acceptance criteria:**
 
-Try the issue's attachment metadata and fetch what you can. If an attachment cannot be
-retrieved or rendered (a binary, a Figma link behind auth, an image you cannot see),
-**stop and ask the QA engineer to drop it into the chat.**
+1. Reconstruct candidate criteria from the description, comments, subtask titles and linked PR.
+2. Present them labelled **inferred** and ask the engineer to confirm, correct or fill gaps.
+3. Name each ambiguity explicitly ("the description says the status updates, but not which
+   status field").
+4. If nothing defensible can be reconstructed, say so and ask for the AC.
 
-Do not infer what a design shows. A test written against a guessed layout asserts the wrong
-thing and passes, which is worse than no test because it hides the bug it was meant to
-catch. Say plainly: "AC2 references an attached mockup I can't open. Paste it in and I'll
-continue."
-
-#### When the ticket has no proper acceptance criteria
-
-Older tickets often predate any AC template, so expect prose descriptions, or a title and
-nothing else. Handle it like this:
-
-1. Reconstruct candidate criteria from whatever exists: description, comments, subtask
-   titles, linked PR if referenced.
-2. Present them as **inferred**, clearly labelled, and ask the engineer to confirm, correct,
-   or fill gaps: "No structured AC on this one. Here's what I read from the description
-   and comments. Confirm before I write anything."
-3. Name the ambiguities explicitly rather than resolving them silently. "The description
-   says the status updates, but not which status field."
-4. If the ticket is too thin to reconstruct anything defensible, say so and ask for the AC.
-   Do not fill the gap with plausible-sounding guesses.
-
-Once confirmed, offer to paste the reconstructed AC back onto the ticket as a comment
-(`addCommentToJiraIssue`); ask first. It turns a one-off reconstruction into a permanent
-record, and it shows the team what the template is for.
-
-For new tickets, `references/acceptance-criteria-template.md` is the format product is asked
-to use. Point at it when what you got falls short.
+Once confirmed, ask whether to post the reconstructed AC to the ticket as a comment
+(`addCommentToJiraIssue`). `references/acceptance-criteria-template.md` is the format product
+is asked to use.
 
 ### 2. Build the test plan and get it confirmed
 
-Turn each criterion into one or more scenarios. For each, state:
+For each criterion, one or more scenarios, each with: persona, precondition (what data must
+exist), action, observable outcome, and layer (API, UI or manual). Present it as a table and
+get the engineer's confirmation before writing code.
 
-- the persona it runs as
-- the precondition (what data must exist)
-- the action
-- the observable outcome
-- **the layer**: API, UI, or manual-only
-
-Present it as a short table and ask the engineer to confirm or correct it. This is the
-cheapest place in the whole process to catch a misread. Do not skip it.
-
-Decide the preconditions here, by "Test data", "Environment data" and "Shared data writes"
-in `references/writing-specs.md`: which records the test creates, which shared ones it reads
-from env keys, and whether it changes anything shared (and so needs an opt-in flag and a
-restore). Changing that after the spec is written means rewriting it.
+Decide preconditions here using "Test data", "Environment data" and "Shared data writes" in
+`references/writing-specs.md`. When the engineer asks to keep the plan, save it as
+`apps/<app>/docs/test-plans/<TICKET>-<short-topic>.md` (`docs/test-plans.md`).
 
 ### 3. Search for existing coverage before writing anything new
 
-This step is the point of the skill. The usual failure of QA automation is that test cases
-get rewritten from scratch each sprint instead of maintained, so coverage never accumulates
-and nobody trusts the suite.
+Grep `apps/<app>/tests/` for the route, the nav-map flow name and key field labels. Decide,
+and say which and why:
 
-Search the repo for specs touching the same feature area, persona, or route. Grep for the
-route path, the nav map flow name, and key field labels.
+- **Extend an existing spec**: the default when the feature area has one.
+- **Update an existing test**: when behaviour changed. Update the assertion; never leave the
+  old one as a duplicate.
+- **New spec file**: only for a new feature area.
 
-Then decide, and say which you chose and why:
-
-- **Extend an existing spec**: the default when the feature area already has one.
-- **Update an existing test**: when behaviour genuinely changed. Update the assertion;
-  never leave the old one behind as a duplicate.
-- **New spec file**: only when this is a genuinely new feature area.
-
-If an existing test now contradicts the ticket's AC, surface it: either the ticket is a
-breaking change nobody flagged, or the old test encoded a bug. Raise it rather than silently
-overwriting.
+If an existing test contradicts the ticket's AC, raise it: either the ticket is an unflagged
+breaking change or the old test encoded a bug. NEVER silently overwrite it.
 
 ### 4. Pick the cheapest layer that proves the criterion
 
-1. **API test**: no browser, no login flow, fast and stable. Use the `request` fixture.
-   Anything that is really "given this input, does the system store or return the right
-   thing" belongs here: status transitions, validation, permissions, calculations.
-2. **UI test**: only for criteria genuinely about the user journey: does the field appear,
-   is the button enabled, does the tab show for this role.
-3. **Manual**: visual polish, exploratory paths, anything needing a real third-party system
-   on the other end, anything email-dependent beyond a test-inbox check.
+1. **API** (`tests/api/`): no browser. Anything that is "given this input, does the system
+   store or return the right thing": status transitions, validation, permissions,
+   calculations.
+2. **UI** (`tests/ui/`): only criteria about the user journey: a field appears, a button is
+   enabled, a tab shows for a role.
+3. **Manual**: visual polish, exploratory paths, a real third-party system, email beyond a
+   test-inbox check.
 
-Say which criteria you are pushing to manual and why. That list is half the value.
-
-If an AC is already tagged `[manual-only: reason]` on the ticket, take that at face value
-instead of re-deriving it: product flagged it as in-scope but not inline-automatable (a
-long wait, an external system, a config check). Still sanity-check the reason before
-accepting it; it saves the re-derivation, not the judgement call.
+Say which criteria go to manual and why. An AC tagged `[manual-only: reason]` on the ticket is
+manual; sanity-check the reason.
 
 ### 5. Resolve the click path from the nav map, and write back what you learn
 
-The nav map lives in the **test repo**, not in this skill. It is living, committed, shared
-data; the skill carries only the format and the rules (`references/nav-map-template.md`).
+1. Read `apps/<app>/docs/nav-map.md` (the index), then open only the area file under
+   `apps/<app>/docs/nav-map/`, or grep that folder for `#### flow: <name>`, a route or a label.
+   Read only the matching entry. NEVER read every sub-map. Quirks, login and endpoints are in
+   `_environment.md`, `_auth.md`, `_api.md`. A screen's manual
+   (`apps/<app>/docs/nav-map/screens/<screen>/page.md`) shows what is on it and each element's
+   `#id`.
+2. **Flow missing:** capture it with `npm run codegen -w apps/<app> -- --load-storage=<persona>`
+   (or discovery, for an element page), and add the entry to the area file with
+   `Status: unverified`. A new area gets its own file and a row in the index.
+3. **Flow wrong:** fix the map in this session, not just the spec that broke.
+4. After a test using the flow passes, set
+   `Status: verified (<date>, <env>, docs/runs/<stamp>.json)`.
+5. A screen link MUST be `screens/<screen>/page.md`, never `screens/<screen>.md`. Every relative
+   link you write in a doc MUST resolve to an existing file; `npm run test:unit`
+   (`packages/framework/tests/unit/docLinks.spec.ts`) fails otherwise. Run it after writing or
+   moving any doc.
+6. When an element has no accessible name and no test id, record it in the flow's Notes and
+   raise it with the dev team.
 
-It is an index plus one file per app area. Read `docs/nav-map.md` (the index, short), then
-open only the area file you need under `docs/nav-map/`, or grep that folder for
-`#### flow: <name>` (or a route or label). Read only the matching entry and use the named
-flow. Never read every sub-map. Do not invent selectors or URLs. Quirks, login and API
-endpoints have their own files (`_environment.md`, `_auth.md`, `_api.md`), and an area's
-screen manuals (`docs/nav-map/screens/<screen>.md`: annotated screenshot, numbered
-components, what each does) show what is on a screen before you explore it live.
-
-**If the flow is missing, capture it and write it back.** This is not optional: it is how
-the map becomes shared knowledge instead of one person's notes:
-
-```bash
-npm run codegen -- --load-storage=<persona>
-```
-
-(resolves `BASE_URL` from `env/.env.<TEST_ENV>` and the storage-state slot to
-`playwright/.auth/<TEST_ENV>/<persona>.json` automatically; see `references/setup.md`.)
-
-For a single region you need locators from, `saveAriaSnapshot(region, name)`
-(`utils/helpers/ariaSnapshot.ts`) on just that dialog or grid is cheaper than a full-page
-dump.
-
-Walk the flow, take the locators, and add an entry to the area's file under `docs/nav-map/`
-in the documented format (a new area gets its own file and a row in the `docs/nav-map.md`
-index). Mark it `unverified` until a test using it passes, then flip it to `verified` citing
-that run: `verified (<date>, <env>, docs/runs/<stamp>.json)` (see
-`references/nav-map-template.md`).
-
-That two-state rule carries real weight. Anything written into the map propagates to every
-future run and every other engineer, so an unverified capture must be visibly unverified
-rather than quietly treated as truth.
-
-**If a flow in the map no longer matches the app, fix the map in the same session**, not
-just the one spec that broke. A stale map degrades every future run, and fixing it once is
-the entire return on having a map.
-
-Prefer role- and label-based locators. If codegen falls back to a CSS or nth-child selector,
-that element needs a `data-testid` in the app. Note it in the flow entry and raise it with
-the dev team; it is a two-line change that makes the test permanent.
-
-At the end of any session that touched the map, tell the engineer to commit and push it. The
-learning only compounds if it is shared.
+Format and rules: `references/nav-map-template.md`. At the end of a session that touched the
+map, tell the engineer to commit and push it.
 
 ### 6. Write the spec
 
 Follow `references/writing-specs.md`. The rules that matter most:
 
-- Role- and label-based locators over CSS. Generated class names churn; accessible names
-  mostly don't.
-- No fixed waits. Playwright auto-waits; `waitForTimeout` is how a suite becomes flaky and
-  how QA stops believing it.
-- Prefer data the test creates. A shared QA environment changes under you at any time, so
-  never assert on a pre-existing row. A shared record you can't avoid comes from an env key
-  through `fixtures/envData.ts` (`requireEnv`), added to every `env/env.*.example` file.
-- Every assertion must be able to fail on the bug: the action changes something, a list is
-  non-empty before `every()`, absence waits for a positive signal first. See "Assertions
-  that can fail" in `references/writing-specs.md`.
-- Page Object Model for every new or touched spec: screen interactions live in
-  `pages/appPages/` (each extends `pages/BasePage.ts`), specs get them from
-  `fixtures/pageFixtures.ts`, locators are declared in the page object's constructor, and
-  assertions stay in the spec. No inline locators in specs. See
-  "Page objects" in `references/writing-specs.md`.
-- Log through `@void.01/advanced-logger`, and use all of it. See "Logging" below.
+- No locators in specs. Element pages: add the element to its page, `npm run locators -w
+  apps/<app>`, fill the value with discovery (CLAUDE.md, "Element API"). Page objects: locators
+  in the constructor.
+- No fixed waits. Wait on a condition.
+- Prefer data the test creates. A shared record comes from an env key through
+  `apps/<app>/fixtures/envData.ts` (`requireEnv`), added to every `apps/<app>/env/env.*.example`.
+- Every assertion can fail on the bug ("Assertions that can fail" in `writing-specs.md`).
+- Reusable sequences go in `apps/<app>/helpers/`. Feature assertions stay in specs.
+- Log through `@void.01/advanced-logger` (below).
 
 #### Logging
 
-Every line goes through `@void.01/advanced-logger` (0.6.0+, a dependency in `package.json`), in
-specs, page objects, helpers, fixtures, scripts (CLIs like `pr-check` and `dashboard` included),
-config and CI steps, bootstrap lines included (`[env]`, `[personas]`, `[otp]`, ...). Never
-`console.*` or `process.stdout.write`: they aren't tagged to a test, aren't attached on failure,
-and never reach `partial-trace`/`debug-trace`/`full-trace`/`jsonl`. The repo has none today;
-keep it that way. A module skips the import only when it has nothing to report (pure data or
-formatting helpers such as `utils/dates.ts`, `utils/generators/fakerUtils.ts`), and a page
-object logs through `this.ui` instead of importing the logger for actions. Waits, cleanups and
-data lookups do log: a wait announces itself (`info.wait`) and its outcome (`resolved` /
-`timeout`), `safely()` logs a failed cleanup (`error.failed`), and `requireEnv` logs the missing
-key (`error.validation`) before throwing.
+Every line goes through `@void.01/advanced-logger`: specs, page objects, helpers, fixtures,
+scripts. NEVER `console.*` or `process.stdout.write` (an architecture rule fails it). A module
+with nothing to report (pure data or formatting) skips the import. Waits, cleanups and data
+lookups log: `info.wait` and its outcome, `safely()` logs a failed cleanup (`error.failed`),
+`requireEnv` logs the missing key (`error.validation`).
 
-The aim is a log a QA engineer can read on its own to follow what happened and why a test
-failed, without opening the trace. Use the logger's structure for that, not long `info.log`
-strings.
+**Where `test` comes from.** Specs take `test` and `expect` from the app's `fixtures/ui` (UI and
+manuals layers) or `fixtures/api` (API layer). Both are built on the logger's `test`, so
+per-test tagging, banners and the log attached on failure come with them. NEVER merge the
+logger's `test` in again.
 
-**Where `test` comes from.** In specs, take `test` and `expect` from `fixtures/pageFixtures.ts`.
-It is built on the logger's `test`, so per-test tagging, the `TEST START`/`TEST END` banners and
-the log attached on failure come with it. Don't merge the logger's `test` in again.
-
-**User actions go through `this.ui`** (`core/runtime/PlaywrightHelper.ts`) in page objects:
-`click`, `openDropdown`, `selectOption`, `selectNativeOption`, `fill`, `typeSequentially`,
-`press`, `navigate`. Each one logs the action at INFO under its own label (`CLICK [>]`,
-`INPUT`, `DROPDOWN`, `NAVIGATE [=>]`), the locator and full value at DEBUG, masks passwords,
-and logs the breadcrumb when it changes (when `QA_BREADCRUMB_SELECTOR` is set). Pass
-`{ label }` when the locator has no readable text, so the line doesn't say "unnamed
-element". Only when you genuinely can't use `this.ui` (a dispatched click, a hover-opened
-menu, `mouse.wheel`), log that action yourself with the matching method below.
-
-**Pick the action that says what the line is.** Each has its own label and color, so the log
-reads at a glance:
+**User actions.** Element pages log through `app.run()`; page objects through `this.ui`
+(`PlaywrightHelper`), which logs each action at info under its own category, the locator at
+debug, masks passwords, and logs the breadcrumb when `QA_BREADCRUMB_SELECTOR` is set. Pass
+`{ label }` when a locator has no readable text. Log an action yourself only when `this.ui` has
+no method for it, with the matching category:
 
 | Kind | Use for | Methods |
 |---|---|---|
-| Interaction | anything `this.ui` doesn't cover | `click`, `hover`, `checkbox`, `toggle`, `dropdown`, `input`, `text`, `clear`, `key`, `upload`, `password` |
+| Interaction | anything `this.ui` does not cover | `click`, `hover`, `checkbox`, `toggle`, `dropdown`, `input`, `text`, `clear`, `key`, `upload`, `password` |
 | Navigation | where the test went | `navigate`, `tab`, `frame`, `breadcrumb` |
-| Observation | waiting on the app, and what it returned | `wait` (a long wait starting), `search`, `result` (an API response, a computed value) |
-| Verification | right before each assertion | `verifying` ("rows (9507) = records (9507)") |
+| Observation | waiting, and what came back | `wait`, `search`, `result` |
+| Verification | right before each assertion | `verifying` |
 | Data | grid and table contents | `grid`, `table`, `row` |
-| Outcome | how a step ended | `success`, `complete`, `resolved` / `failed`, `error`, `timeout`, `validation`, `fallback`, `skip` |
+| Outcome | how a step ended | `success`, `complete`, `resolved`, `failed`, `error`, `timeout`, `validation`, `fallback`, `skip` |
 
-Plain `info.log` / `warn.log` is for narration that fits none of these.
+Plain `info.log` / `warn.log` only for narration that fits none of these.
 
-**One event, one call: heading plus fields.** Every action takes a heading and then fields
-(an object, a `Map`, or `fields('k', v, ...)` pairs), and logs them as a tree under that
-action's label. Don't build long strings, and don't split one event over several lines:
+**One event, one call: heading plus fields.**
 
 ```ts
 info.success('Export downloaded', { records: 9507, rows: 9507, MB: 0.9, seconds: 35 });
 error.failed('Export', fields('endpoint', '/api/orders/export', 'code', 500, 'message', msg));
-info.result('Export job start', { code, message });
 warn.skip('Orders: the grid has no data, export skipped');
 ```
 
-**Tables for rows of data.** `info.table(rows, 'Title')` (the title is required) prints the
-table and also writes it to `logs/<date>/attachments/csv|json/`, uncut. Use it for grid
-contents, API result sets, anything you'd otherwise print row by row.
-`info.result('Search hits', rows)` does the same under a result heading.
+**Tables.** `info.table(rows, 'Title')` (title required) prints the table and writes it to
+`logs/<date>/attachments/csv|json/`. Use it for grid contents and API result sets.
 
-**Choose the level on purpose.**
-- `info`: steps a reader needs, outcomes, and what each assertion checks.
-- `warn`: something off that doesn't fail the test: a retry, a fallback, an empty grid,
-  a 429, a value still pending.
-- `error`: the failure itself, with the details (`failed`, `timeout`, `validation`).
-- `debug`: high-volume or low-level detail (each poll, each loader wait, raw locators,
-  full payloads). It goes only to `debug-trace` and `full-trace`, so use it freely.
+**Levels.** `info`: steps, outcomes, what each assertion checks. `warn`: off but not failing (a
+retry, a fallback, an empty grid, a 429). `error`: the failure with details. `debug`:
+high-volume detail (each poll, raw locators, payloads).
 
-**Secrets.** Put values in fields, not in message text: fields are redacted by key at any
-depth (`redactKeys` in `logger.config.ts`), while free-text masking is pattern-based. Use
-`info.password(value)` when a secret must be shown as present. Never log credentials or OTP
-codes in message text. Never log a raw API response body or whole object: log an allowlisted
-set of fields. Existing API clients may log raw bodies internally; remove or suppress that
-logging before making a call whose response could contain secrets, since key-based redaction
-misses names like `privateKey` or `certificate`. `this.ui.fill` keeps a secret out of
-Playwright's own records (the HTML report's step title, the trace's action list) when the
-input is `type=password` or its name matches `SECRET_FIELD` in `PlaywrightHelper.ts`
-(password, secret, token, OTP). For any other field that takes a secret, call
-`fillSecret(locator, value)` from the same file, with a comment saying why; never a raw
-`locator.fill()`, which puts the value in the report even with trace, screenshot and video
-off. Turn those off too (a top-level `test.use`) when the page renders the secret.
+**Secrets.** Put values in fields, never in message text: fields are redacted by key
+(`redactKeys` in `packages/framework/logger.config.ts`). NEVER log credentials, OTP codes, a raw
+API response body or a whole object: log an allowlisted set of fields. A secret going into a
+field `this.ui.fill` does not recognise as secret goes through `fillSecret(locator, value)`
+(`@void-ts/framework/core/runtime/PlaywrightHelper`), with a comment saying why; NEVER a raw
+`locator.fill()`.
 
-**Long lines.** INFO lines over `infoLogsCharLimit` (500 here) are cut on the console and in
-`partial-trace`, while `debug-trace` and `full-trace` keep the full text. If a line keeps
-hitting the limit, make it a tree or a table rather than raising the limit.
+**Long lines.** INFO lines over 500 characters (`infoLogsCharLimit`) are cut on the console.
+Make it a tree or a table; NEVER raise the limit.
 
-**Config.** `logger.config.ts` lists every option with its type and default (written by
-`npx @void.01/advanced-logger init`). Change values there, or for one run with `VOID_LOG_*`
-env vars (e.g. `VOID_LOG_LEVEL=debug` to see debug lines on the console). Don't call
-`configure()` in specs.
+**Config.** Change logger options in `logger.config.ts`, or for one run with `VOID_LOG_*` env
+vars (`VOID_LOG_LEVEL=debug`). NEVER call `configure()` in specs.
 
 ### 7. Run it
 
-Default to the **standard** profile (headless, traces on, video on failure). Mention the
-alternatives once, then stop asking:
+| Purpose | Command |
+|---|---|
+| One test, while debugging | `npm run test:fast -w apps/<app> -- <spec>:<line> --project=<project> --retries=0 --max-failures=1` |
+| One spec, standard profile (default) | `npm run test -w apps/<app> -- <spec> --project=<project>` |
+| Watch it (UI Mode) | `npm run test:watch -w apps/<app>` |
+| Regression sweep | `npm run test:fast -w apps/<app>` |
+| Serve the report | `npm run report -w apps/<app>` |
 
-```bash
-npx playwright test <spec-path> --project=<persona> --retries=0 --max-failures=1   # one spec, one persona, while debugging
-npm test -- <spec-path> --project=<persona>   # standard: the default
-npm run test:watch                            # UI Mode, for watching it happen
-npm run test:fast                             # big regression sweeps
-npm run report                                # serve the HTML report on localhost
-```
-
-Always pass `--project`: every persona project collects every spec, so without it each
-persona's setup login runs too. Never pass `--reporter`: it replaces the config's reporters
-and drops the HTML report and the `docs/runs/` record.
-
-If the engineer says nothing about run mode, use standard. Ask only when the ticket is
-clearly one where watching matters (a complex multi-step form, or a bug nobody can
-reproduce). One question maximum, never per test.
-
-**`env/settings.env` is shared and committed: do not leave edits to it in a commit or PR.**
-It holds the team-wide `TEST_ENV`, `QA_PROFILE`, `QA_BROWSER` and `QA_SLOWMO`, and a change
-to it changes everyone's next run, so it is changed deliberately, not as a side effect of
-one person's run:
-
-- To change a setting for one run, set it in the shell instead, in the cross-platform form
-  the npm scripts use (for example `npx cross-env QA_BROWSER=edge npm test`, or
-  `npx cross-env TEST_ENV=staging npm test`; works in PowerShell, cmd.exe and bash). A shell
-  value always wins, so the file never needs editing.
-- If you edited `env/settings.env` locally to try something, revert it before committing:
-  `git checkout -- env/settings.env`. Before every commit or PR, check `git status` for it.
-- Claude: before committing or raising a PR, if `env/settings.env` is modified, say so and
-  revert it unless the engineer confirms the change is meant for the whole team.
-
-`references/playwright-capabilities.md` has the full option set if they want to change
-defaults.
+- `<spec>` is app-relative (`tests/ui/orders.spec.ts`). `<project>` is `<layer>:<persona>`
+  (`ui:user`) or `<layer>` (`ui`) for an app with no personas. A manuals test uses
+  `npm run manuals` in place of `npm run test:fast`.
+- ALWAYS pass `--project` while debugging: without it every persona runs, each with its setup
+  login.
+- NEVER pass `--reporter`: it drops the HTML report and the run record.
+- Use the standard profile unless the engineer asks otherwise. Ask about watching at most once,
+  and only for a complex multi-step form or an unreproducible bug.
+- NEVER commit an edit to `apps/<app>/env/settings.env`. Override one run in the shell:
+  `npx cross-env TEST_ENV=staging npm run test -w apps/<app>`. Before every commit, if
+  `git status` shows `settings.env` modified, say so and revert it with
+  `git checkout -- apps/<app>/env/settings.env` unless the engineer confirms the change is for
+  the whole team.
 
 ### 8. Triage every failure before reporting it
 
-A red test means one of three things. Work out which, and say which:
+A red test is one of three things. Say which:
 
-- **The feature is broken**: a bug. Draft repro steps for the Jira comment and attach the
-  trace.
-- **The test is wrong**: bad selector, wrong assertion, stale nav map. Fix it, and fix the
-  map if that was the cause.
-- **The environment is wrong**: expired session, missing seed data, the environment
-  mid-deploy. Fix setup, re-run.
+- **The feature is broken**: a bug. Draft repro steps for the Jira comment and attach the trace.
+- **The test is wrong**: bad locator, wrong assertion, stale nav map. Fix it, and the map.
+- **The environment is wrong**: expired session, missing data, mid-deploy. Fix setup, re-run.
 
-Read the error message first. `error-context.md` is a full-page snapshot; open it only if the
-error doesn't explain the failure, and search it rather than reading it whole.
+Read the error message first. Open `error-context.md` only if the error does not explain the
+failure, and search it.
 
-**Never make a test pass by weakening it.** Do not loosen an assertion, add a `skip`, or
-delete a failing case to get a green board. If a test cannot pass honestly, report it red and
-explain why. Use `test.fixme` for a confirmed bug so it stays visible as outstanding work
-rather than vanishing. A suite that is green because it stopped checking is worse than no
-suite, and it will destroy the team's trust the first time a bug ships behind it.
+NEVER make a test pass by weakening it: no loosened assertion, no added `skip`, no deleted case.
+A confirmed product bug is `test.fixme('<KEY>: <reason>')`.
 
-### 9. Hand off the coverage table
+### 9. Record verified commands, hand off, write the coverage record
 
-End every run with this, and nothing more elaborate:
+1. **Record verified commands** for every spec you touched, once its tests pass:
+   `npm run commands -w apps/<app> -- <spec> [<spec>...]`. It runs each command and records only
+   those that passed in `apps/<app>/docs/run-commands.md` and `run-commands.json`. A command
+   that fails is removed: fix the test or report it, NEVER edit the files by hand. With a manual
+   OTP gate every command pauses at login for the code; if the engineer cannot enter it, report
+   the step as blocked.
+2. **Hand off** with exactly this:
 
-```
-Ticket: <KEY>: <summary>
-Ran against: <env> at <timestamp>
+   ```
+   Ticket: <KEY>: <summary>
+   App: apps/<app>
+   Ran against: <env> at <timestamp>
 
-| AC | Scenario | Layer | Result |
-|----|----------|-------|--------|
+   | AC | Scenario | Layer | Result |
+   |----|----------|-------|--------|
 
-Automated and passing: <n> of <m> criteria
-Failing (likely bugs): <list, with repro steps>
-Still needs manual testing: <list, with the reason for each>
-Report: http://localhost:<port>
-Specs touched: <files, extended or new>
-Nav map: <flows added or updated; commit these>
-```
+   Automated and passing: <n> of <m> criteria
+   Failing (likely bugs): <list, with repro steps>
+   Still needs manual testing: <list, with the reason for each>
+   Report: npm run report -w apps/<app>
+   Specs touched: <files, extended or new>
+   Nav map: <flows added or updated; commit these>
+   Run commands: apps/<app>/docs/run-commands.md
+   ```
 
-The "still needs manual testing" column is the most important line. It is what lets the
-engineer finish the ticket instead of wondering what they missed.
-
-#### Write the coverage record
-
-Immediately after presenting the table above, write `docs/coverage/<TICKET>.json`. This
-feeds the QA dashboard (`npm run dashboard`), which is otherwise blind to everything this
-session just did. Schema and rationale: `docs/coverage/README.md`. Overwrite any existing
-file for this ticket rather than creating a second one.
-
-```json
-{
-  "ticket": "<KEY>",
-  "date": "<YYYY-MM-DD of the newest run the counts rest on>",
-  "engineer": "<whoever ran this session>",
-  "ac_total": <m>,
-  "ac_automated": <n>,
-  "ac_manual": <m - n>,
-  "tests": [
-    { "layer": "api" | "ui", "file": "<path, relative to repo root>" }
-  ],
-  "notes": "<optional: the manual ACs and why, in one or two sentences>"
-}
-```
-
-Take `ac_total`/`ac_automated`/`ac_manual` straight from the coverage table you just wrote;
-don't recompute them. An AC counts as automated only if a passing test asserts all of it, as
-the persona it names, and would fail if the behaviour broke. A `test.fixme`, a skipped test,
-a proxy check, or an AC with an unchecked part (a DB value, a visual, a persona that wasn't
-run) is manual. `tests` is every spec file this session touched or added for this ticket,
-each tagged with the layer chosen in step 4. Commit this file with the rest of the session's
-changes; it is not optional and not something to defer to "later."
+3. **Write the coverage record** `apps/<app>/docs/coverage/<TICKET>.json` (schema:
+   `docs/coverage-records.md`), overwriting any existing one. Take the counts from the table.
+   `tests[].file` is app-relative. Commit it with the session's changes.
 
 ### 10. Before you open or update a PR
 
-Run this after the last code change, and again after every merge from main. Reviewers check
-each of these on every PR; finding them yourself saves a review round. Fix what fails
-before pushing.
+Run after the last code change and after every merge from main. Fix what fails before pushing.
 
-1. **`npm run check`** (`scripts/pr-check.mjs`), after committing; add `-- --body <file>`
-   when the PR description isn't posted yet. It compares the committed branch with
-   `origin/main` and reports: an env key missing from one of the `env/env.*.example` files,
-   or a new `requireEnv` key missing from any of them; run records committed but not cited,
-   cited but not committed, or deleted while still cited; a changed spec whose newest run
-   has a failure, or whose code (the spec, the page objects, helpers and fixtures it runs)
-   changed after that run, judged from the record's `commit` and the blob of each
-   `uncommitted` path; shared code under `pages/`, `utils/` or `fixtures/` changed with no
-   run of the specs that use it; a `#### flow:` heading gone from the nav map; a
-   ticket-named spec; coverage counts that don't add up, a record listing a spec the branch
-   deleted, or a `date` older than the newest run of that record's tests; a prod record; an
-   address in code. Fix every ERROR. For each WARN you leave, say why in the PR.
-   `npm run check -- --uses <spec>` shows what it thinks a spec depends on.
-2. **Specs act through page objects.** Both of these print nothing. The `^\+` anchor
-   limits each to added lines, so replacing an old violation with the `this.ui` call
-   doesn't fail the check:
-   `git diff origin/main -- tests | grep -E "^\+.*(\.(click|fill|press)\(|page\.(goto|locator|getBy|keyboard)|waitForTimeout|console\.)"`
-   `git diff origin/main -- pages | grep -E "^\+.*(this\.page\.(keyboard|mouse|goto)|waitForTimeout|console\.)"`
-   And no `console.*` anywhere else (everything logs through `@void.01/advanced-logger`):
-   `git diff origin/main -- utils fixtures scripts playwright.config.ts global-setup.ts | grep -E "^\+.*(console\.|process\.std(out|err)\.write)"`
-3. **The three that need judgement** (marked with a dagger in
-   `references/pre-pr-self-review.md`): the run evidence covers every env and persona the
-   PR claims, with nothing it ran changed since; `docs/coverage/<KEY>.json` matches step
-   9's rule for "automated"; changed shared code ran where it's used, or moved to its own
-   PR from main. The checker narrows these (it names the stale files and the specs not
-   run); it doesn't settle them.
-4. **The words match the code.** Re-read the PR body, the spec header and the doc comments
-   of changed page-object methods against `git diff origin/main --stat`: test counts
-   (`auth.setup` is not a test), the fixme list, env keys, what the spec changes on shared
-   data, and which env each run used. A record without a `commit` field can't be checked
-   mechanically: state the head you ran on.
+1. **Mechanical checks, all MUST pass:**
 
-5. **Framework changes meet the engineering rules.** When the PR touches `core/`, `pages/`,
-   `utils/`, `fixtures/` or `scripts/`: `npm run typecheck`, `npm run locators -- --check` and
-   `npm run test:unit` pass (the architecture rules run there); new behaviour has unit tests;
-   no new `switch` on a kind; a decision that shapes the code has an ADR in
-   `docs/decisions/` with its index row; `ARCHITECTURE.md` and the skill's
-   `framework-architecture.md` match the new layout. Checklist:
-   `references/engineering-rules.md`, "Every change".
+   ```bash
+   npm run typecheck
+   npm run locators:check
+   npm run test:unit        # architecture rules, nav-map structure, doc links, READMEs
+   npm run check            # after committing; add -- --body <file> when the PR body is not posted
+   ```
 
-Report the five answers to the engineer before the PR goes up.
+   Fix every ERROR of `npm run check`. For each WARN you leave, say why in the PR.
+   `npm run check -- --uses <repo-relative spec>` shows what a spec depends on.
+2. **No inline locators, sleeps or console in added lines.** Each prints nothing:
+
+   ```bash
+   git diff origin/main -- 'apps/*/tests' | grep -E "^\+.*(page\.(goto|locator|getBy|keyboard|mouse)|getBy(Role|Label|Text|TestId)\(|waitForTimeout|console\.)"
+   git diff origin/main -- 'apps/*/pages' 'apps/*/helpers' | grep -E "^\+.*(this\.page\.(keyboard|mouse|goto)|waitForTimeout|console\.)"
+   git diff origin/main -- packages | grep -E "^\+.*(console\.|process\.std(out|err)\.write)"
+   ```
+
+3. **Docs resolve.** Every relative link in a doc you wrote or moved points at an existing file
+   (`npm run test:unit` checks every app's `docs/` and `templates/app/docs/`). Screen links are
+   `screens/<screen>/page.md`.
+4. **READMEs are complete** (`packages/framework/tests/unit/readmes.spec.ts`, in
+   `npm run test:unit`). A new package, framework folder, `core/` folder or app has a
+   `README.md` (what it is for, a table of what it contains, its MUST/NEVER rules). Every file
+   this PR adds, removes or renames is reflected in the README that lists it.
+5. **Verified commands are current.** Every spec you changed was rerun with
+   `npm run commands -w apps/<app> -- <spec>` after its last change, and both
+   `docs/run-commands.*` files are committed.
+6. **The three judgement items** (`references/pre-pr-self-review.md`): the run evidence covers
+   every env and persona the PR claims, with nothing changed since; the coverage record matches
+   step 9's rule for "automated"; changed shared code ran where it is used.
+7. **The words match the code.** Re-read the PR body, spec headers and changed doc comments
+   against `git diff origin/main --stat`: test counts (`auth.setup` is not a test), the fixme
+   list, env keys, shared-data changes, the env of each run.
+8. **Framework changes meet the engineering rules** (`references/engineering-rules.md`, "Every
+   change") when the PR touches `packages/framework/`.
+
+Report the eight answers to the engineer before the PR goes up.
 
 ### 11. Re-test in the same session after a fix
 
-When the engineer says the dev pushed a fix:
-
-- re-read the Jira comments for what actually changed
-- add a scenario if the fix revealed a gap the original plan missed
-- re-run and diff against the previous result
-- name any test that went green **without** a code change: that is usually flakiness or
-  environment drift, and it is worth knowing about
+1. Re-read the Jira comments for what changed.
+2. Add a scenario if the fix revealed a gap.
+3. Re-run and diff against the previous result.
+4. Name any test that went green without a code change: flakiness or environment drift.
+5. Rerun `npm run commands -w apps/<app> -- <spec>` for every spec you changed.
 
 ---
 
 ## App-specific rules
 
-List the domain rules of the application under test here: the facts about how the product
-behaves that, if gotten wrong, produce tests that look right and assert nonsense. Keep each
-one short and testable. Replace the generic examples below with your own as you learn them.
+Domain rules of each application: facts that, if gotten wrong, produce tests that look right
+and assert nonsense. Add a `### <app>` subsection per app as you learn them. These hold for
+every app:
 
-- **Post-login landing may vary.** If routing after login depends on account config, assert
-  only that login left the login page, then navigate explicitly to the route under test.
-- **Status fields that look alike are asserted separately.** If a record carries more than
-  one status (for example an internal status and an external one joined by a mapping),
-  never treat one as a proxy for the other.
-- **A super-admin is not a substitute persona.** Testing user-facing behaviour as a
-  super-admin often bypasses the permission and visibility logic under test, so it passes
-  where the real user would fail. Use it only when the criterion is about admin behaviour.
-- **No real customer data.** Never put real customer names, emails, or values in fixtures.
-  Use Faker (`utils/generators/fakerUtils.ts`) and a catch-all test inbox for any address a
-  test needs to receive mail at.
+- **Post-login landing may vary.** Assert only that login left the login page, then navigate
+  to the route under test.
+- **Status fields that look alike are asserted separately.** NEVER treat one as a proxy for
+  another.
+- **A super-admin is not a substitute persona.** Use it only for criteria about admin behaviour.
+- **No real customer data.** Test data comes from
+  `@void-ts/framework/utils/generators/fakerUtils`; email goes to a catch-all test inbox.
 
-If a ticket turns on product behaviour you are unsure of, consult the product docs or a
-knowledge-base skill if one exists, rather than guessing.
+### saucedemo
+
+- Public demo accounts, no personas: specs sign in through `ShopFlows` with the account from
+  `env/.env.dev`.
 
 ## Credentials
 
-**Never ask for, accept, or write down a password in the conversation.** If an engineer
-offers to paste one, decline and point them at the ad-hoc login:
-
-```bash
-npm run auth:adhoc
-```
-
-That opens a real browser, the engineer signs in themselves, and Playwright saves only the
-session to `playwright/.auth/<TEST_ENV>/adhoc.json`. The password never enters the
-transcript, a file, or the repo.
-
-Standing persona credentials live in each engineer's local `env/.env.<TEST_ENV>`, sourced
-from the team's shared secret store. Never in the repo, never in chat.
+NEVER ask for, accept or write down a password in the conversation. If an engineer offers one,
+decline and point at the ad-hoc login: `npm run auth:adhoc -w apps/<app>`. The engineer signs in
+in a real browser and only the session is saved to
+`apps/<app>/playwright/.auth/<TEST_ENV>/adhoc.json`; specs then run with `--project=<layer>:adhoc`.
+Standing persona credentials live only in each engineer's local `apps/<app>/env/.env.<TEST_ENV>`
+and in CI's `ENV_FILE` secret.
 
 ## Reference files
 
-- `references/setup.md`: one-time repo and persona setup. Read when the environment check
-  fails.
-- `references/writing-specs.md`: Playwright conventions for this codebase. Read at step 2
-  for the data sections, and in full at step 6.
-- `references/pre-pr-self-review.md`: how to check the three judgement items in step 10.
-  Read at step 10, before every PR.
-- `references/engineering-rules.md`: strict OOP, boundaries, readability, nothing hardcoded,
-  errors, logging levels, tests, packages. Read before any framework change and at step 10.
-- `references/framework-architecture.md`: the layer map, how a step runs, and where each new
-  thing goes. Read before adding a file under `core/`.
-- `docs/decisions/`: the architecture decision records (why the code is shaped as it is). Read
-  the one a rule cites before arguing with the rule; add one for a new decision.
-- `references/playwright-capabilities.md`: full option set and the three run profiles. Read
-  when someone asks to change how runs behave.
-- `references/acceptance-criteria-template.md`: the format product writes AC in. Point at it
-  when a ticket is too thin, and use it as the shape for reconstructed AC.
-- `references/nav-map-template.md`: layout (index plus per-area sub-maps), entry format,
-  screen manuals and rules for the nav map in the test repo.
-  Read when creating the map, adding a flow, or marking one verified.
-- `docs/coverage/README.md`: schema for the per-ticket coverage record written in step 9.
-  Read before writing one for the first time.
-- `ARCHITECTURE.md`: how config, auth, projects, logging and the run recorder fit together.
-  Open only the section you need.
-- [`@void.01/advanced-logger`](https://www.npmjs.com/package/@void.01/advanced-logger):
-  the logger itself (see "Logging" under step 6: always this, never `console.log`). Its own
-  README covers the two entry points (`info`/`warn`/`error`/`debug`/`fields`/`configure` for
-  page objects and helpers; the `/playwright` entry's `test`/`expect`, merged into the page
-  fixtures' `test` in specs), every action and its heading-plus-fields form, tables and their
-  CSV/JSON attachments, `logger.config.ts` layering, the `init`/`backups`/`restore` CLI, and
-  output targets (console, `partial-trace`/`debug-trace`/`full-trace` as `PT-`/`DT-`/`FT-`
-  files, JSONL). `ARCHITECTURE.md` ships inside the npm package for the internals (dispatch
-  pipeline, sinks, caller resolution, the Playwright fixture) if the README alone doesn't
-  answer it.
+| File | Read |
+|---|---|
+| `references/setup.md` | when the "Before you start" check fails, or when adding an app or environment |
+| `references/writing-specs.md` | at step 2 (data sections) and in full at step 6 and exploration step 8 |
+| `references/nav-map-template.md` | when creating the map, adding a flow or screen, or marking one verified |
+| `references/pre-pr-self-review.md` | at step 10 |
+| `references/engineering-rules.md` | before any framework change, and at step 10 |
+| `references/framework-architecture.md` | before adding a file under `packages/framework/` |
+| `references/playwright-capabilities.md` | when someone asks to change how runs behave |
+| `references/acceptance-criteria-template.md` | when a ticket's AC is too thin |
+| `docs/coverage-records.md` | before writing a coverage record |
+| `docs/element-api.md` | before declaring or changing an element page |
+| `docs/decisions/` | before arguing with a rule; add an ADR for a new decision |
+| `ARCHITECTURE.md` | the section you need, never the whole file |

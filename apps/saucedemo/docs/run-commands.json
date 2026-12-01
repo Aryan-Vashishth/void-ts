@@ -7,7 +7,7 @@
       "titlePath": [],
       "project": "",
       "command": "npm run manuals -w apps/saucedemo -- tests/manuals/screens.spec.ts --retries=0",
-      "seconds": 20.6,
+      "seconds": 16.3,
       "verified": "2026-12-01",
       "environment": "dev"
     },
@@ -19,8 +19,8 @@
         "product list"
       ],
       "project": "manuals",
-      "command": "npm run manuals -w apps/saucedemo -- tests/manuals/screens.spec.ts:33 --project=manuals --retries=0",
-      "seconds": 15.5,
+      "command": "npm run manuals -w apps/saucedemo -- tests/manuals/screens.spec.ts:34 --project=manuals --retries=0",
+      "seconds": 11.8,
       "verified": "2026-12-01",
       "environment": "dev"
     },
@@ -33,7 +33,7 @@
       ],
       "project": "manuals",
       "command": "npm run manuals -w apps/saucedemo -- tests/manuals/screens.spec.ts:18 --project=manuals --retries=0",
-      "seconds": 17.9,
+      "seconds": 13.1,
       "verified": "2026-12-01",
       "environment": "dev"
     },

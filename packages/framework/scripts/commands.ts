@@ -4,7 +4,7 @@
  *
  * For every test found (all of the app's specs, or the ones named), and for every spec file:
  *   1. builds the copy-paste-ready command, run from the repository root, with the layer's npm
- *      script (`test` for ui/api, `manuals` for manuals);
+ *      script (`test:fast` for ui/api, `manuals` for manuals: TestLayer.npmScript);
  *   2. runs exactly that command;
  *   3. records it in <app>/docs/run-commands.json and .md only if it passed; a failing command
  *      removes the test's old record, so the registry never lists a command that doesn't work.

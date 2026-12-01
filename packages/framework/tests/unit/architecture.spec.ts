@@ -9,7 +9,8 @@
  *   apps       an app never imports another app, and imports the framework only by package
  *              name (@void-ts/framework/...), never by relative path               (0016)
  *   layers     API specs never import page objects, element pages or the UI test base, and never
- *              use the `page` or `app` fixtures; each layer imports only its own test base (0017)
+ *              use the `page`, `app` or `context` fixtures; each layer imports only its own test
+ *              base (0017)
  *   logging    no console.* anywhere                                               (0012)
  *
  * No browser and no app: run with `npm run test:unit`.
