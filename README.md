@@ -101,7 +101,11 @@ Buttons.CHECKOUT.TRIGGER=
 
 ### 3. Fill the template
 
-Type the values after `=`:
+Use one of two methods.
+
+#### Method A: type the values yourself
+
+Type each value after `=`:
 
 ```properties
 Header.Labels.TITLE.TEXT=[data-test="title"]
@@ -112,9 +116,13 @@ Buttons.CHECKOUT.TRIGGER=role=button name="Checkout"
 Value syntax: `role=`, `label=`, `placeholder=`, `text=`, `testid=`, XPath, CSS; ` >> ` scopes
 one step inside another.
 
-Or let the framework fill them from the live page (it writes only values it verified unique).
-This works for a screen a URL opens directly; [`docs/element-api.md`](docs/element-api.md) shows
-how for a screen behind sign-in, like this cart:
+<h3 align="center">OR</h3>
+
+#### Method B: let the framework fill them from the live page
+
+It writes only values it verified unique on the page. This works for a screen a URL opens
+directly; [`docs/element-api.md`](docs/element-api.md) shows how for a screen behind sign-in,
+like this cart:
 
 ```bash
 npm run locators:discover -w apps/<application-name> -- --url <path> --fill <PageName>   #--- E.g.:- apps/saucedemo -- --url / --fill SauceLoginPage ---
