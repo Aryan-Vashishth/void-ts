@@ -1,6 +1,6 @@
 # 0015. Screen manuals are generated from page definitions
 
-**Status:** Accepted (2026-11-30)
+**Status:** Accepted (2026-11-30). Numbered badges and file layout superseded by 0019.
 
 ## Context
 A flow entry says how to reach a screen; nothing showed what is on it. People (and LLM

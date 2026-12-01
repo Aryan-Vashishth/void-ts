@@ -27,12 +27,16 @@ old one and set the old one's status to `Superseded by NNNN`; never rewrite hist
 | [0007](0007-locator-strategies-open-and-strict.md) | Locator strategies are an open set and fail loudly | Accepted |
 | [0008](0008-named-framework-errors.md) | Named framework errors | Accepted |
 | [0009](0009-secrets-masked-in-written-snapshots.md) | Every written snapshot is masked | Accepted |
-| [0010](0010-unit-tests-run-offline.md) | Unit tests run offline | Accepted |
+| [0010](0010-unit-tests-run-offline.md) | Unit tests run offline | Accepted; paths superseded by 0016 |
 | [0011](0011-registry-sync-preserves-comments.md) | Registry sync preserves hand-written comments | Accepted |
 | [0012](0012-logging-at-every-level.md) | Logging at every level through advanced-logger | Accepted |
 | [0013](0013-engineering-standards.md) | Engineering standards: readable, nothing hardcoded, managed packages | Accepted |
-| [0014](0014-nav-map-is-an-index.md) | The nav map is an index of per-area sub-maps | Accepted |
-| [0015](0015-screen-manuals.md) | Screen manuals are generated from page definitions | Accepted |
+| [0014](0014-nav-map-is-an-index.md) | The nav map is an index of per-area sub-maps | Accepted; location superseded by 0016 |
+| [0015](0015-screen-manuals.md) | Screen manuals are generated from page definitions | Accepted; layout superseded by 0019 |
+| [0016](0016-one-package-per-application.md) | One package per application under test | Accepted |
+| [0017](0017-test-layers-are-isolated.md) | Test layers are isolated | Accepted |
+| [0018](0018-verified-run-commands.md) | Every recorded run command is verified | Accepted |
+| [0019](0019-screen-manuals-use-id-callouts.md) | Screen manuals use #id callouts and one page.md per screen | Accepted |
 
 ## Template
 

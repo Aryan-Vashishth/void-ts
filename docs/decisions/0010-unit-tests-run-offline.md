@@ -1,6 +1,6 @@
 # 0010. Unit tests run offline
 
-**Status:** Accepted (2026-11-30)
+**Status:** Accepted (2026-11-30). Paths superseded by 0016: unit tests are the framework package's, run with `npm run test:unit` from the root, and need no app at all.
 
 ## Context
 `playwright.config.ts` loaded `env/.env.<TEST_ENV>` and required `BASE_URL` for every run, so

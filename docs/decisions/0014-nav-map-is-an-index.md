@@ -1,6 +1,6 @@
 # 0014. The nav map is an index of per-area sub-maps
 
-**Status:** Accepted (2026-11-30)
+**Status:** Accepted (2026-11-30). Location superseded by 0016: each app has its own map at `apps/<app>/docs/nav-map.md` + `nav-map/`.
 
 ## Context
 `docs/nav-map.md` was one file that every session appended to. It grows with every captured
