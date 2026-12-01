@@ -9,11 +9,11 @@ signs in inside its flows.
 |---|---|
 | `app.config.cjs` | Name `saucedemo`, no personas |
 | `env/` | `settings.env` (committed), `env.dev.example` (copy to `.env.dev`) |
-| `pages/elements/shop/` | Element pages of the shop area: `SauceLoginPage`, `SauceProductsPage`, with `describedAs()` |
+| `pages/elements/shop/` | Element pages of the shop area: `SauceLoginPage`, `SauceProductsPage`, `CartPage` |
 | `pages/locators/` | Their locator registries |
 | `fixtures/` | `ui.ts` (UI test base), `envData.ts` (demo account accessors) |
 | `helpers/ShopFlows.ts` | Reusable flows: open sign-in, sign in, sign in as the standard user |
-| `tests/ui/` | Shop specs |
+| `tests/ui/` | `shop.spec.ts` (sign-in, products, menu), `cart.spec.ts` (cart) |
 | `tests/manuals/` | Screen manual specs (`npm run manuals`) |
 | [`docs/nav-map.md`](docs/nav-map.md) | Nav map index |
 | [`docs/run-commands.md`](docs/run-commands.md) | Verified copy-paste commands for every test |
