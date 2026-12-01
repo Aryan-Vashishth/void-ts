@@ -19,9 +19,9 @@
     ]
   },
   "include": [
-    "packages/**/*.ts",
-    "packages/**/*.cjs",
-    "packages/**/*.mjs",
+    "frameworks/**/*.ts",
+    "frameworks/**/*.cjs",
+    "frameworks/**/*.mjs",
     "apps/**/*.ts",
     "apps/**/*.cjs",
     "templates/**/*.ts",

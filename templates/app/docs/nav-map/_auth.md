@@ -3,7 +3,7 @@
 How login works on this app: the login route (`LOGIN_PATH`), whether an OTP page follows
 (`OTP_URL_PATTERN`), where the code arrives, and anything that varies per environment (an
 extra SSO button, a consent banner). Login is handled by `tests/auth.setup.ts` through the
-framework's login flow (`@void-ts/framework/auth/`) and this app's `pages/appPages/LoginPage.ts`;
+framework's login flow (`@void-ts/web-automation/auth/`) and this app's `pages/appPages/LoginPage.ts`;
 specs do not touch it directly.
 
 (fill in once captured)

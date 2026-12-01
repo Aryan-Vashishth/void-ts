@@ -1,8 +1,8 @@
 # Engineering rules (framework and test code)
 
-Read before changing anything under `packages/framework/`, and at SKILL.md step 10. These are
+Read before changing anything under `frameworks/web-automation/`, and at SKILL.md step 10. These are
 the rules a reviewer checks. Each cites its decision in `docs/decisions/`; the reason is there.
-Framework paths below are relative to `packages/framework/`.
+Framework paths below are relative to `frameworks/web-automation/`.
 
 ## OOP, strict [0004, 0005]
 
@@ -41,7 +41,7 @@ Enforced by `tests/unit/architecture.spec.ts`:
 - `core/elements/` NEVER imports `core/runtime/`. `core/locators/` NEVER imports `core/runtime/`
   or `core/actions/`. `core/actions/` imports element and runtime types only.
 - The framework NEVER imports `apps/`, `templates/` or an `@apps/` package.
-- An app imports the framework only as `@void-ts/framework/...` and NEVER imports another app.
+- An app imports the framework only as `@void-ts/web-automation/...` and NEVER imports another app.
 - API specs NEVER import the app's `pages/` or `fixtures/ui`, or the framework's
   `fixtures/ui`, `core/runtime`, `core/elements`, `pages`; NEVER use `page`, `app` or `context`.
   UI specs NEVER import the app's `fixtures/api`.
@@ -67,7 +67,7 @@ Enforced by `tests/unit/architecture.spec.ts`:
   `fixtures/envData.ts`: no literal, no fallback. A new key goes into every
   `apps/<app>/env/env.*.example` in the same change.
 - Locators live only in element-page registries or page objects: NEVER in specs, NEVER in
-  framework code. No app-specific selector or wait in `packages/framework/`.
+  framework code. No app-specific selector or wait in `frameworks/web-automation/`.
 - Timeouts and limits are named constants (`utils/timeouts.ts`) or config.
 - Test data comes from `utils/generators/fakerUtils.ts`.
 
@@ -92,7 +92,7 @@ Enforced by `tests/unit/architecture.spec.ts`:
   are masked before any level (`core/locators/maskSecrets.ts`, `SECRET_FIELD`,
   `TextQuery.loggable`).
 - If the logger lacks something, add it in the advanced-logger repo, publish, and bump the
-  pinned version in `packages/framework/package.json` and every app's `package.json`.
+  pinned version in `frameworks/web-automation/package.json` and every app's `package.json`.
 
 ## Secrets [0009]
 
@@ -125,8 +125,8 @@ Enforced by `tests/unit/architecture.spec.ts`:
    `docs/` and `templates/app/docs/`. Screen links are `screens/<screen>/page.md`.
 3. READMEs, enforced by `tests/unit/readmes.spec.ts` (in `npm run test:unit`: a required
    README missing, or a broken relative link in one, fails):
-   - A new package, framework folder (`packages/framework/<folder>/`), `core/` folder
-     (`packages/framework/core/<folder>/`) or app (`apps/<app>/`) MUST get a `README.md` in the
+   - A new package, framework folder (`frameworks/web-automation/<folder>/`), `core/` folder
+     (`frameworks/web-automation/core/<folder>/`) or app (`apps/<app>/`) MUST get a `README.md` in the
      same change: what it is for, a table of what it contains, and its MUST/NEVER rules. Every
      app's `docs/nav-map/` has one too (`npm run new-app` copies the template's).
    - A change that adds, removes or renames a file listed in a README MUST update that README

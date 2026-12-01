@@ -1,4 +1,4 @@
-import { uiTest } from '@void-ts/framework/fixtures/ui';
+import { uiTest } from '@void-ts/web-automation/fixtures/ui';
 
 /**
  * The UI layer's test for SauceDemo. Its screens are element-API pages (pages/elements/), used
@@ -6,4 +6,4 @@ import { uiTest } from '@void-ts/framework/fixtures/ui';
  */
 export const test = uiTest;
 
-export { expect } from '@void-ts/framework/fixtures/ui';
+export { expect } from '@void-ts/web-automation/fixtures/ui';

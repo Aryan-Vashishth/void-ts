@@ -1,4 +1,4 @@
-import { flow, navigateTo, type Action } from '@void-ts/framework/core/actions';
+import { flow, navigateTo, type Action } from '@void-ts/web-automation/core/actions';
 import { envData } from '../fixtures/envData';
 import { SauceLoginPage } from '../pages/elements/shop/SauceLoginPage';
 

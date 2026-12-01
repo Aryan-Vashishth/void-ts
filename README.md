@@ -2,7 +2,7 @@
 
 An app-agnostic Playwright + TypeScript QA platform driven by Claude Code. One repository
 tests several applications: each lives in its own package under `apps/`, on a shared framework
-in `packages/framework/`. Give Claude a Jira ticket key and the `qa-playwright` skill reads the
+in `frameworks/web-automation/`. Give Claude a Jira ticket key and the `qa-playwright` skill reads the
 ticket, proposes a test plan for you to confirm, extends existing coverage, picks the cheapest
 layer (API, UI or manual) per criterion, resolves click paths from the app's nav map, writes and
 runs the specs, records verified run commands, and hands back a coverage table plus a coverage
@@ -47,7 +47,7 @@ session. Reading tickets needs the Atlassian (Jira) MCP connector.
 ## Layout
 
 ```
-packages/framework/            @void-ts/framework: element API, runtime, config, auth, fixtures,
+frameworks/web-automation/            @void-ts/web-automation: element API, runtime, config, auth, fixtures,
                                tooling (the `void` CLI), unit tests
 apps/<app>/                    one application under test (its own package, env, pages, tests, docs)
 apps/saucedemo/                the working example app

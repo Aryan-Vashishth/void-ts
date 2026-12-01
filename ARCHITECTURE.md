@@ -11,15 +11,15 @@ application. Node 20+; TypeScript for tests and framework code, `.cjs`/`.mjs` fo
 
 ## 1. Repository layout (0016)
 
-npm workspaces (`packages/*`, `apps/*`).
+npm workspaces (`frameworks/*`, `apps/*`).
 
 | Path | Package | Holds |
 |---|---|---|
-| `packages/framework/` | `@void-ts/framework` | Everything shared. Never imports an app. |
+| `frameworks/web-automation/` | `@void-ts/web-automation` | Everything shared. Never imports an app. |
 | `apps/<app>/` | `@apps/<app>` | Everything app-specific. One package per application under test. |
 | `templates/app/` | (not a workspace) | The skeleton `npm run new-app -- <name>` copies. Never run. |
 
-**Framework** (`packages/framework/`):
+**Framework** (`frameworks/web-automation/`):
 
 | Folder | Holds |
 |---|---|
@@ -61,7 +61,7 @@ Generated per app and gitignored: `playwright/.auth/`, `playwright-report/`, `te
 
 ## 2. The `void` CLI and npm scripts
 
-`packages/framework/bin/void.cjs` is the package's `void` bin. Apps and the root call it by
+`frameworks/web-automation/bin/void.cjs` is the package's `void` bin. Apps and the root call it by
 name, never by path. Each command runs for the app in the current folder (an app's npm scripts
 run in `apps/<app>/`).
 
@@ -253,7 +253,7 @@ and rethrown unchanged.
 
 Records, users and search terms that differ per environment are read through the app's
 `fixtures/envData.ts`, whose named accessors call `requireEnv(key)`
-(`@void-ts/framework/fixtures/envData`). It throws naming the key; there is no fallback. Call
+(`@void-ts/web-automation/fixtures/envData`). It throws naming the key; there is no fallback. Call
 accessors inside a test, never at module load. A new key goes into every
 `apps/<app>/env/env.*.example` in the same change; `npm run check` flags a missing one.
 
@@ -263,9 +263,9 @@ accessors inside a test, never at module load. A new key goes into every
 
 `@void.01/advanced-logger` is the only logger; `console.*` fails an architecture rule.
 
-- `packages/framework/global-setup.ts` sets one run id for all workers.
+- `frameworks/web-automation/global-setup.ts` sets one run id for all workers.
 - Config: the app's own `logger.config.ts` when it has one, else
-  `packages/framework/logger.config.ts` (`VOID_LOG_CONFIG` overrides). `VOID_LOG_*` env vars
+  `frameworks/web-automation/logger.config.ts` (`VOID_LOG_CONFIG` overrides). `VOID_LOG_*` env vars
   change one run.
 - Output: console, plus per-worker files under `logs/<date>/` in the folder the command ran in.
 
@@ -333,7 +333,7 @@ app, a sub-map missing from the index, a duplicated flow, or an oversized sub-ma
 `templates/app/docs/` whose target does not exist. `docs/nav-map/README.md` describes the folder;
 `NavMap` ignores it (not a sub-map).
 
-**READMEs.** `packages/framework/`, each of its folders, each `core/` folder, every app, the
+**READMEs.** `frameworks/web-automation/`, each of its folders, each `core/` folder, every app, the
 template, and every app's `docs/nav-map/` have a `README.md`. `tests/unit/readmes.spec.ts` fails a
 missing one or a broken relative link in one.
 
@@ -377,15 +377,15 @@ records (`QA_DASHBOARD_REF` picks a ref other than `HEAD`).
 
 ## 16. Boundaries (0003, 0016, 0017)
 
-`packages/framework/tests/unit/architecture.spec.ts` checks every rule against the framework,
+`frameworks/web-automation/tests/unit/architecture.spec.ts` checks every rule against the framework,
 every app and the template:
 
 - `core/` never imports `utils/`, `pages/`, `fixtures/`, `tests/`, `scripts/`, `auth/` or `config/`.
 - `core/elements/` never imports `core/runtime/`; `core/locators/` never imports `core/runtime/`
   or `core/actions/`.
 - The framework never imports `apps/`, `templates/` or an `@apps/` package.
-- An app imports no other app and the framework only as `@void-ts/framework/...`.
-- API specs never import the app's `pages/` or `fixtures/ui`, nor `@void-ts/framework/fixtures/ui`,
+- An app imports no other app and the framework only as `@void-ts/web-automation/...`.
+- API specs never import the app's `pages/` or `fixtures/ui`, nor `@void-ts/web-automation/fixtures/ui`,
   `core/runtime`, `core/elements` or `pages`, and never use the `page`, `app` or `context`
   fixtures. UI specs never import the app's `fixtures/api`.
 - No `console.*` call anywhere.

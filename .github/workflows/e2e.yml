@@ -108,7 +108,7 @@ jobs:
       - name: Redact secrets from artifacts
         id: redact
         if: always()
-        run: node packages/framework/scripts/redact-artifacts.mjs "apps/$APP"
+        run: node frameworks/web-automation/scripts/redact-artifacts.mjs "apps/$APP"
 
       # Unconditional: the credentials must not outlive this job whatever happened above.
       - name: Remove env files

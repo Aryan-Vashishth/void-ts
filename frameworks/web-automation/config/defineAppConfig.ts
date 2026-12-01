@@ -11,7 +11,7 @@ import { TestLayer } from './TestLayer';
 /**
  * The Playwright config of one application under test. Every app's playwright.config.ts is:
  *
- *   import { defineAppConfig } from '@void-ts/framework/config/defineAppConfig';
+ *   import { defineAppConfig } from '@void-ts/web-automation/config/defineAppConfig';
  *   export default defineAppConfig({ root: __dirname });
  *
  * so each app runs on its own (npm test -w apps/<app>): its own env files, personas, saved

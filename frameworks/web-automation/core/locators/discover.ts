@@ -459,7 +459,7 @@ function uniqueName(name: string, group: string, used: Set<string>): string {
 
 function renderPageSource(page: string, file: string, elements: ScaffoldElement[]): string {
   // Apps import the framework by package name, so a scaffolded page reads the same wherever it lives.
-  const core = '@void-ts/framework/core/elements';
+  const core = '@void-ts/web-automation/core/elements';
   const factories = [...new Set(elements.map((e) => e.factory))].sort();
   const groups = new Map<string, ScaffoldElement[]>();
   for (const e of elements) {

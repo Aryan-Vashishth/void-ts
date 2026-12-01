@@ -8,7 +8,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test:unit": "npm run test:unit -w @void-ts/framework",
+    "test:unit": "npm run test:unit -w @void-ts/web-automation",
     "locators:check": "npm run locators --workspaces --if-present -- --check",
     "check": "void check",
     "new-app": "void new-app"
@@ -18,7 +18,7 @@
     "typescript": "^5.6.0"
   },
   "workspaces": [
-    "packages/*",
+    "frameworks/*",
     "apps/*"
   ]
 }

@@ -19,7 +19,7 @@
     "report": "playwright show-report --port 0"
   },
   "dependencies": {
-    "@void-ts/framework": "0.1.0",
+    "@void-ts/web-automation": "0.1.0",
     "@playwright/test": "^1.48.0",
     "@void.01/advanced-logger": "0.6.0"
   },

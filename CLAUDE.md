@@ -1,7 +1,7 @@
 # void-ts
 
 Playwright end-to-end platform driven by Claude Code. npm workspaces: one framework package
-(`packages/framework/`, `@void-ts/framework`) and one package per application under test
+(`frameworks/web-automation/`, `@void-ts/web-automation`) and one package per application under test
 (`apps/<app>/`, `@apps/<app>`). Tests run against an already-deployed environment (`TEST_ENV`,
 default `dev`). Ticket work and exploring a new app follow the `qa-playwright` skill
 (`.claude/skills/qa-playwright/SKILL.md`). `ARCHITECTURE.md` has the detail: open only the
@@ -11,7 +11,7 @@ section you need. Decisions and their reasons: `docs/decisions/` (ADRs).
 
 | Path | What it is |
 |---|---|
-| `packages/framework/` | The framework: `core/`, `config/`, `auth/`, `fixtures/`, `pages/BasePage.ts`, `utils/`, `scripts/`, `bin/void.cjs`, `tests/unit/` |
+| `frameworks/web-automation/` | The framework: `core/`, `config/`, `auth/`, `fixtures/`, `pages/BasePage.ts`, `utils/`, `scripts/`, `bin/void.cjs`, `tests/unit/` |
 | `apps/<app>/` | One app: `app.config.cjs`, `playwright.config.ts`, `env/`, `pages/`, `fixtures/`, `helpers/`, `tests/`, `docs/` |
 | `templates/app/` | The skeleton `npm run new-app -- <name>` copies. Never run. |
 | `apps/saucedemo/` | The working example app (element API, screen manuals, verified commands) |
@@ -72,7 +72,7 @@ how (`watch|standard|fast`). A one-off override goes in the shell:
 
 For a screen that is not yet an element page, use discovery (see "Element API"). To read one
 region's roles and names, call `saveAriaSnapshot(region, name)`
-(`@void-ts/framework/utils/helpers/ariaSnapshot`) on that grid or dialog only, then read the
+(`@void-ts/web-automation/utils/helpers/ariaSnapshot`) on that grid or dialog only, then read the
 `.yml` path it logs. Snapshot a header row or one row of a data table, never the whole table.
 NEVER use screenshots or full-page dumps. Password fields and secret env values are masked.
 After a failed run the file is under `apps/<app>/test-results-archive/<stamp>/`. Remove the
@@ -90,15 +90,15 @@ lines. `docs/nav-map/README.md` describes the folder and is not a sub-map. A scr
 
 ## Conventions
 
-- App and layer isolation (enforced by `packages/framework/tests/unit/architecture.spec.ts`):
-  - An app imports the framework only as `@void-ts/framework/...`, never by relative path, and
+- App and layer isolation (enforced by `frameworks/web-automation/tests/unit/architecture.spec.ts`):
+  - An app imports the framework only as `@void-ts/web-automation/...`, never by relative path, and
     never imports another app. The framework never imports an app.
   - API specs (`tests/api/`) NEVER import `pages/`, `fixtures/ui`, or the framework's UI side
     (`fixtures/ui`, `core/runtime`, `core/elements`, `pages`), and NEVER use the `page`, `app`
     or `context` fixtures. UI specs (`tests/ui/`) NEVER import `fixtures/api`.
 - No inline locators in specs. A screen's locators live in its element page's registry
   (`pages/locators/<Page>/locators.properties`) or, for page objects, in the page object's
-  constructor (`pages/appPages/`, extending `@void-ts/framework/pages/BasePage`).
+  constructor (`pages/appPages/`, extending `@void-ts/web-automation/pages/BasePage`).
 - Page objects act through `this.ui` (`PlaywrightHelper`), never `locator.click()/fill()` or
   `page.goto()`. Element pages act through `app.run()` / `app.read()`. No fixed sleeps: wait on
   a condition.
@@ -107,7 +107,7 @@ lines. `docs/nav-map/README.md` describes the folder and is not a sub-map. A scr
 - One spec file per feature area, not per ticket. Shared helpers are `*.ts`, never `*.spec.ts`.
   Each spec's header comment names the nav-map flow(s) it relies on.
 - Log through `@void.01/advanced-logger`, never `console.*`. Test data (names, emails, phones,
-  passwords) comes from `@void-ts/framework/utils/generators/fakerUtils`.
+  passwords) comes from `@void-ts/web-automation/utils/generators/fakerUtils`.
 - Per-environment data is read with `requireEnv` through the app's `fixtures/envData.ts`, never
   hard-coded and never with a fallback. A new key goes into every `apps/<app>/env/env.*.example`
   file in the same change.
@@ -131,7 +131,7 @@ fixture. Full reference: `docs/element-api.md`.
   element to its page, run `npm run locators -w apps/<app>`, then run discovery to fill the key:
   - screen a URL reaches: `npm run locators:discover -w apps/<app> -- --url <path> --fill <Page> [--persona <persona>]`
   - screen behind clicks: call `discoverLocators(page, { fill: <Page> })`
-    (`@void-ts/framework/core/locators/discover`) in a spec at that point, run that one test,
+    (`@void-ts/web-automation/core/locators/discover`) in a spec at that point, run that one test,
     read the report it logs, remove the call.
   - new screen: `npm run locators:discover -w apps/<app> -- --url <path> --scaffold <Page> --dir <area>`;
     then rename, regroup, delete noise, and `npm run locators -w apps/<app> -- --prune`.
@@ -139,7 +139,7 @@ fixture. Full reference: `docs/element-api.md`.
   Keys reported `ambiguous`, `no match` or `skipped` need a value from you (a list, a `{0}`
   template, or a test id the app lacks). NEVER edit `locators.json`: it is generated.
 - Hand-written values use `role=`, `label=` or `testid=` before CSS or XPath (syntax:
-  `packages/framework/core/locators/strategy.ts`). Watch for state-dependent accessible names
+  `frameworks/web-automation/core/locators/strategy.ts`). Watch for state-dependent accessible names
   ("Cart, empty").
 - Give every element `describedAs('<what it does>')`: screen manuals print it.
 

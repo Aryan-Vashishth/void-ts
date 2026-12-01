@@ -1,4 +1,4 @@
-import { uiTest } from '@void-ts/framework/fixtures/ui';
+import { uiTest } from '@void-ts/web-automation/fixtures/ui';
 import { HomePage } from '../pages/appPages/HomePage';
 
 /**
@@ -19,4 +19,4 @@ export const test = uiTest.extend<Pages>({
   },
 });
 
-export { expect } from '@void-ts/framework/fixtures/ui';
+export { expect } from '@void-ts/web-automation/fixtures/ui';

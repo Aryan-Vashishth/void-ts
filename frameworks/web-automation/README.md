@@ -1,9 +1,9 @@
-# @void-ts/framework
+# @void-ts/web-automation
 
 The framework every application under test uses: the element API, the locator registry, the
 runtime, layer fixtures, login, screen manuals, and the `void` command-line tools. It knows
 nothing about any one app. Each app is its own package under `apps/` and imports this one by
-name (`@void-ts/framework/...`).
+name (`@void-ts/web-automation/...`).
 
 | Folder | What it is |
 |---|---|

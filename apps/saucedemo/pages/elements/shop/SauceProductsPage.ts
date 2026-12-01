@@ -1,5 +1,5 @@
-import { clickable, dropdown, listable, readOnly, selectable } from '@void-ts/framework/core/elements/capabilities';
-import { definePage } from '@void-ts/framework/core/elements/definePage';
+import { clickable, dropdown, listable, readOnly, selectable } from '@void-ts/web-automation/core/elements/capabilities';
+import { definePage } from '@void-ts/web-automation/core/elements/definePage';
 
 /**
  * EXAMPLE element page: SauceDemo's product list. Shows a parameterized element

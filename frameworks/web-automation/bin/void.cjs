@@ -69,7 +69,7 @@ class PlaywrightCommand extends Command {
  */
 function adoptFrameworkDriveCase() {
   if (process.platform !== 'win32') return;
-  const framework = require.resolve('@void-ts/framework/package.json', { paths: [process.cwd()] });
+  const framework = require.resolve('@void-ts/web-automation/package.json', { paths: [process.cwd()] });
   const drive = framework.slice(0, 2);
   const cwd = process.cwd();
   if (cwd.slice(0, 2).toLowerCase() === drive.toLowerCase()) process.chdir(drive + cwd.slice(2));

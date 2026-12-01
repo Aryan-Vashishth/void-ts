@@ -1,4 +1,4 @@
-import { defineAuthSetup } from '@void-ts/framework/auth/defineAuthSetup';
+import { defineAuthSetup } from '@void-ts/web-automation/auth/defineAuthSetup';
 import { LoginPage } from '../pages/appPages/LoginPage';
 
 /**

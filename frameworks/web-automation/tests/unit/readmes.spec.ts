@@ -2,7 +2,7 @@
  * Every package and every top-level folder of the framework has a README.md, so anyone can see
  * what a folder does without reading its code; every relative link in those READMEs resolves.
  * Required:
- *   - packages/framework, each of its folders (generated output excluded), each folder of core/
+ *   - frameworks/web-automation, each of its folders (generated output excluded), each folder of core/
  *   - every app under apps/ and the app template
  *   - every app's (and the template's) docs/nav-map/
  * Run with `npm run test:unit`.
@@ -12,7 +12,7 @@ import * as path from 'node:path';
 import { apiTest as test, expect } from '../../fixtures/api';
 
 const REPO = path.resolve(__dirname, '..', '..', '..', '..');
-const FRAMEWORK = path.join(REPO, 'packages', 'framework');
+const FRAMEWORK = path.join(REPO, 'frameworks', 'web-automation');
 /** Folders tools create at runtime: never documented, never committed. */
 const GENERATED = new Set(['node_modules', 'logs', 'test-results', 'test-results-archive', 'playwright-report', '.run-in-progress', '.locator-discovery']);
 

@@ -33,11 +33,12 @@ old one and set the old one's status to `Superseded by NNNN`; never rewrite hist
 | [0013](0013-engineering-standards.md) | Engineering standards: readable, nothing hardcoded, managed packages | Accepted; examples exception superseded by 0020 |
 | [0014](0014-nav-map-is-an-index.md) | The nav map is an index of per-area sub-maps | Accepted; location superseded by 0016 |
 | [0015](0015-screen-manuals.md) | Screen manuals are generated from page definitions | Accepted; layout superseded by 0019 |
-| [0016](0016-one-package-per-application.md) | One package per application under test | Accepted |
+| [0016](0016-one-package-per-application.md) | One package per application under test | Accepted; framework location superseded by 0021 |
 | [0017](0017-test-layers-are-isolated.md) | Test layers are isolated | Accepted |
 | [0018](0018-verified-run-commands.md) | Every recorded run command is verified | Accepted |
 | [0019](0019-screen-manuals-use-id-callouts.md) | Screen manuals use #id callouts and one page.md per screen | Accepted |
 | [0020](0020-element-pages-for-new-screens.md) | New screens are element pages; the login form is a page object | Accepted |
+| [0021](0021-frameworks-folder.md) | Frameworks live under frameworks/, named for what they automate | Accepted |
 
 ## Template
 

@@ -54,7 +54,7 @@ const STAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}\.\d{3}Z$/;
 // What a run of this app tested: the app itself and the framework, never another app
 // (repo-relative, for git).
 const CODE_PATHS = [
-  APP.display(APP.root), 'packages/framework', 'tsconfig.json',
+  APP.display(APP.root), 'frameworks/web-automation', 'tsconfig.json',
   // package-lock.json too: a lockfile-only bump changes what npm ci installs.
   'package.json', 'package-lock.json',
 ];

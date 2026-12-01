@@ -106,7 +106,7 @@ Generated from element pages; NEVER edited.
    worth showing and captures it:
 
    ```ts
-   import { ScreenManual } from '@void-ts/framework/utils/manual/ScreenManual';
+   import { ScreenManual } from '@void-ts/web-automation/utils/manual/ScreenManual';
    import { test } from '../../fixtures/ui';
    import { OrderFormPage } from '../../pages/elements/orders/OrderFormPage';
 

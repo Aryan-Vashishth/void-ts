@@ -1,4 +1,4 @@
-import { requireEnv } from '@void-ts/framework/fixtures/envData';
+import { requireEnv } from '@void-ts/web-automation/fixtures/envData';
 
 /** SauceDemo's per-environment data (env/.env.<TEST_ENV>), as named accessors. */
 export const envData = {

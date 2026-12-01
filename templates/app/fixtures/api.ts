@@ -1,4 +1,4 @@
-import { apiTest } from '@void-ts/framework/fixtures/api';
+import { apiTest } from '@void-ts/web-automation/fixtures/api';
 
 /**
  * The API layer's test for this app (tests/api/): the framework's API base (`request` with the
@@ -13,4 +13,4 @@ import { apiTest } from '@void-ts/framework/fixtures/api';
  */
 export const test = apiTest;
 
-export { expect } from '@void-ts/framework/fixtures/api';
+export { expect } from '@void-ts/web-automation/fixtures/api';

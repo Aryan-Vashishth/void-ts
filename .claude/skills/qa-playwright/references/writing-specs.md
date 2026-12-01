@@ -2,7 +2,7 @@
 
 Conventions for the specs of every app. The goal is a suite the QA team trusts: stable,
 readable, and honest about what it checks. How the pieces wire together is in
-`ARCHITECTURE.md`. Paths are relative to `apps/<app>/` unless they start with `packages/`.
+`ARCHITECTURE.md`. Paths are relative to `apps/<app>/` unless they start with `frameworks/`.
 
 ## Layout
 
@@ -14,7 +14,7 @@ readable, and honest about what it checks. How the pieces wire together is in
 | `tests/auth.setup.ts` | `defineAuthSetup((page) => new LoginPage(page))`; nothing else |
 | `pages/elements/<area>/<Page>.ts` | Element pages (`definePage`) |
 | `pages/locators/<Page>/locators.properties` | Their registries (`locators.json` is generated) |
-| `pages/appPages/<Screen>Page.ts` | Page objects, extending `@void-ts/framework/pages/BasePage` |
+| `pages/appPages/<Screen>Page.ts` | Page objects, extending `@void-ts/web-automation/pages/BasePage` |
 | `fixtures/ui.ts` | `test`/`expect` for UI and manuals specs: `uiTest` extended with page objects |
 | `fixtures/api.ts` | `test`/`expect` for API specs: `apiTest` extended with API clients |
 | `fixtures/envData.ts` | Named accessors over `requireEnv` for per-environment data |
@@ -56,7 +56,7 @@ Every spec starts with a doc comment naming its nav-map flows, personas and shar
     `locator.fill()`, `this.page.keyboard`, `this.page.mouse` or `page.goto()`.
   - A secret going into a field `this.ui.fill` does not recognise as secret (not
     `type=password`, name not matching `SECRET_FIELD`) goes through `fillSecret`
-    (`@void-ts/framework/core/runtime/PlaywrightHelper`) with a comment saying why.
+    (`@void-ts/web-automation/core/runtime/PlaywrightHelper`) with a comment saying why.
   - A method may `expect` only its own landmark after acting. Feature assertions stay in specs.
   - Doc-comment the class with its nav-map flow and sub-map file.
   - A page object working on the test's own `page` is a fixture in `fixtures/ui.ts`. One for a
@@ -89,12 +89,12 @@ and page-object locators follow this order:
 
 Playwright auto-waits on every action and on `expect`. NEVER `page.waitForTimeout()`. Wait on a
 condition: `expect(...)` with a longer timeout, `waitForResponse`, `waitForURL`. Raw timeouts
-over 10 s go through `scaled()` (`@void-ts/framework/utils/timeouts`).
+over 10 s go through `scaled()` (`@void-ts/web-automation/utils/timeouts`).
 
-For a loader, a disappearing modal or a toast, use `@void-ts/framework/utils/wait/wait`:
+For a loader, a disappearing modal or a toast, use `@void-ts/web-automation/utils/wait/wait`:
 
 ```ts
-import { waitForLoaderToClear, waitForLocatorToDisappear, waitForMessage } from '@void-ts/framework/utils/wait/wait';
+import { waitForLoaderToClear, waitForLocatorToDisappear, waitForMessage } from '@void-ts/web-automation/utils/wait/wait';
 
 await waitForLoaderToClear(page.locator('<your app loader>'));   // only after an action that triggers it
 await waitForLocatorToDisappear(dialog);
@@ -128,7 +128,7 @@ set; check it as a precondition (skip with the reason, log the live value).
 ## Test data
 
 - Prefer data the test creates, and assert only on what it created. Generate names, emails,
-  phones and passwords with `@void-ts/framework/utils/generators/fakerUtils` (extend it for a
+  phones and passwords with `@void-ts/web-automation/utils/generators/fakerUtils` (extend it for a
   new kind of value).
 - NEVER assert on a pre-existing row. An unavoidable shared record comes from an env key
   ("Environment data"); the spec header names it and the test asserts its precondition.
@@ -139,7 +139,7 @@ set; check it as a precondition (skip with the reason, log the live value).
 Add a named accessor to `fixtures/envData.ts`:
 
 ```ts
-import { requireEnv } from '@void-ts/framework/fixtures/envData';
+import { requireEnv } from '@void-ts/web-automation/fixtures/envData';
 
 export const envData = {
   /** A customer every QA account can see, with at least one order. */
@@ -162,7 +162,7 @@ Prefer read-only checks. A test that changes a shared record MUST:
 - say so in the spec header: what it changes, on which record, how it restores it;
 - capture the baseline once, before the first change, and keep it across retries;
 - set its cleanup flag before the mutating click, and clear it only after the restore is checked;
-- restore in `afterEach` or `finally` through `safely()` (`@void-ts/framework/utils/helpers/safely`),
+- restore in `afterEach` or `finally` through `safely()` (`@void-ts/web-automation/utils/helpers/safely`),
   each target independently, reading the value back;
 - guard irreversible actions on the live `BASE_URL` against an allow-list of QA hosts, NEVER on
   the `TEST_ENV` name.

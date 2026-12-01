@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { BasePage } from '@void-ts/framework/pages/BasePage';
+import { BasePage } from '@void-ts/web-automation/pages/BasePage';
 
 /**
  * EXAMPLE page object: the screen a signed-in user reaches at HOME_PATH (default "/").

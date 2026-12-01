@@ -7,7 +7,7 @@
  *   framework  core/ imports nothing else of the framework; elements never reach the runtime;
  *              locators never execute; the framework never imports an app       (0003, 0016)
  *   apps       an app never imports another app, and imports the framework only by package
- *              name (@void-ts/framework/...), never by relative path               (0016)
+ *              name (@void-ts/web-automation/...), never by relative path               (0016)
  *   layers     API specs never import page objects, element pages or the UI test base, and never
  *              use the `page`, `app` or `context` fixtures; each layer imports only its own test
  *              base (0017)
@@ -20,7 +20,7 @@ import * as path from 'node:path';
 import { apiTest as test, expect } from '../../fixtures/api';
 
 const REPO = path.resolve(__dirname, '..', '..', '..', '..');
-const FRAMEWORK = 'packages/framework';
+const FRAMEWORK = 'frameworks/web-automation';
 
 /** A TypeScript source file, repo-relative, with what it imports. */
 class SourceFile {
@@ -45,7 +45,7 @@ class SourceFile {
       .map((s) => path.posix.normalize(path.posix.join(path.posix.dirname(this.path), s)));
   }
 
-  /** Package imports, as written: "@void-ts/framework/fixtures/ui". */
+  /** Package imports, as written: "@void-ts/web-automation/fixtures/ui". */
   get packageImports(): string[] {
     return this.specifiers.filter((s) => !s.startsWith('.'));
   }
@@ -171,10 +171,10 @@ function layerRules(appRoot: string): Rule[] {
       `${appRoot}/fixtures/ui`,
     ]),
     new PackageImportRule(`${appRoot}: API specs never import the framework's UI side`, `${appRoot}/tests/api`, [
-      '@void-ts/framework/fixtures/ui',
-      '@void-ts/framework/core/runtime',
-      '@void-ts/framework/core/elements',
-      '@void-ts/framework/pages',
+      '@void-ts/web-automation/fixtures/ui',
+      '@void-ts/web-automation/core/runtime',
+      '@void-ts/web-automation/core/elements',
+      '@void-ts/web-automation/pages',
     ]),
     new FixtureUseRule(`${appRoot}: API specs never use the page or app fixtures`, `${appRoot}/tests/api`, ['page', 'app', 'context']),
     new ImportRule(`${appRoot}: UI specs use the UI test base, not the API one`, `${appRoot}/tests/ui`, [`${appRoot}/fixtures/api`]),
@@ -220,11 +220,11 @@ test.describe('architecture rules catch what they claim to', () => {
     const rule = new AppIsolationRule('apps/shop');
     const files = [
       new SourceFile('apps/shop/tests/ui/a.spec.ts', "import { x } from '../../../billing/helpers/x';\nimport { y } from '../../helpers/y';"),
-      new SourceFile('apps/shop/helpers/b.ts', "import { z } from '../../../packages/framework/core/actions';\nimport { w } from '@void-ts/framework/core/actions';"),
+      new SourceFile('apps/shop/helpers/b.ts', "import { z } from '../../../frameworks/web-automation/core/actions';\nimport { w } from '@void-ts/web-automation/core/actions';"),
     ];
     expect(rule.violations(files)).toEqual([
       'apps/shop/tests/ui/a.spec.ts -> apps/billing/helpers/x',
-      'apps/shop/helpers/b.ts -> packages/framework/core/actions',
+      'apps/shop/helpers/b.ts -> frameworks/web-automation/core/actions',
     ]);
   });
 
@@ -232,10 +232,10 @@ test.describe('architecture rules catch what they claim to', () => {
     const [imports, packages, fixtures] = layerRules('apps/shop');
     const spec = new SourceFile(
       'apps/shop/tests/api/orders.spec.ts',
-      "import { OrdersPage } from '../../pages/appPages/OrdersPage';\nimport { uiTest } from '@void-ts/framework/fixtures/ui';\ntest('x', async ({ request, page }) => {});"
+      "import { OrdersPage } from '../../pages/appPages/OrdersPage';\nimport { uiTest } from '@void-ts/web-automation/fixtures/ui';\ntest('x', async ({ request, page }) => {});"
     );
     expect(imports.violations([spec])).toEqual(['apps/shop/tests/api/orders.spec.ts -> apps/shop/pages/appPages/OrdersPage']);
-    expect(packages.violations([spec])).toEqual(['apps/shop/tests/api/orders.spec.ts -> @void-ts/framework/fixtures/ui']);
+    expect(packages.violations([spec])).toEqual(['apps/shop/tests/api/orders.spec.ts -> @void-ts/web-automation/fixtures/ui']);
     expect(fixtures.violations([spec])).toEqual(['apps/shop/tests/api/orders.spec.ts: ({request, page})']);
   });
 

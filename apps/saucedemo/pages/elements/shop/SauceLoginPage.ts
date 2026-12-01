@@ -1,5 +1,5 @@
-import { clickable, readOnly, typeable } from '@void-ts/framework/core/elements/capabilities';
-import { definePage } from '@void-ts/framework/core/elements/definePage';
+import { clickable, readOnly, typeable } from '@void-ts/web-automation/core/elements/capabilities';
+import { definePage } from '@void-ts/web-automation/core/elements/definePage';
 
 /**
  * EXAMPLE element page (the public SauceDemo app, same pages as void's Java examples).

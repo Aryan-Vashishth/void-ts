@@ -8,7 +8,7 @@
  * Shared data changed: none (demo app, per-browser state only)
  */
 import * as fs from 'node:fs';
-import { ScreenManual } from '@void-ts/framework/utils/manual/ScreenManual';
+import { ScreenManual } from '@void-ts/web-automation/utils/manual/ScreenManual';
 import { test, expect } from '../../fixtures/ui';
 import { ShopFlows } from '../../helpers/ShopFlows';
 import { SauceLoginPage } from '../../pages/elements/shop/SauceLoginPage';

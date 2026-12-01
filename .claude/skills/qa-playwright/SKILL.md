@@ -64,13 +64,13 @@ If either fails, stop and point at `references/setup.md`. NEVER improvise an env
 
 ## App and layer isolation
 
-Enforced by `packages/framework/tests/unit/architecture.spec.ts` (`npm run test:unit`).
+Enforced by `frameworks/web-automation/tests/unit/architecture.spec.ts` (`npm run test:unit`).
 
-- An app MUST import the framework only as `@void-ts/framework/...`. It NEVER imports the
+- An app MUST import the framework only as `@void-ts/web-automation/...`. It NEVER imports the
   framework by relative path and NEVER imports another app.
 - The framework NEVER imports an app or the template.
 - API specs (`tests/api/`) NEVER import the app's `pages/` or `fixtures/ui`, NEVER import
-  `@void-ts/framework/fixtures/ui`, `core/runtime`, `core/elements` or `pages`, and NEVER use
+  `@void-ts/web-automation/fixtures/ui`, `core/runtime`, `core/elements` or `pages`, and NEVER use
   the `page`, `app` or `context` fixtures. They use `request` and API clients from `helpers/`.
 - UI specs (`tests/ui/`) and manuals specs (`tests/manuals/`) import `test`/`expect` from the
   app's `fixtures/ui`. UI specs NEVER import `fixtures/api`.
@@ -79,7 +79,7 @@ Enforced by `packages/framework/tests/unit/architecture.spec.ts` (`npm run test:
 
 ## Engineering rules
 
-Before changing anything under `packages/framework/`, read `references/engineering-rules.md`
+Before changing anything under `frameworks/web-automation/`, read `references/engineering-rules.md`
 and `references/framework-architecture.md`. The rules broken most often:
 
 - Strict OOP: varying behaviour is a method on a class, never a `switch`/`if` chain on a kind or
@@ -96,7 +96,7 @@ and `references/framework-architecture.md`. The rules broken most often:
 - A screen that already has a page object (`apps/<app>/pages/appPages/`) keeps it. NEVER mix
   both styles in one spec.
 - The sign-in screen is ALWAYS a page object, `pages/appPages/LoginPage.ts`, implementing
-  `LoginForm` (`@void-ts/framework/auth/LoginForm`): the framework's login flow drives it.
+  `LoginForm` (`@void-ts/web-automation/auth/LoginForm`): the framework's login flow drives it.
 
 ---
 
@@ -250,7 +250,7 @@ manual; sanity-check the reason.
    `Status: verified (<date>, <env>, docs/runs/<stamp>.json)`.
 5. A screen link MUST be `screens/<screen>/page.md`, never `screens/<screen>.md`. Every relative
    link you write in a doc MUST resolve to an existing file; `npm run test:unit`
-   (`packages/framework/tests/unit/docLinks.spec.ts`) fails otherwise. Run it after writing or
+   (`frameworks/web-automation/tests/unit/docLinks.spec.ts`) fails otherwise. Run it after writing or
    moving any doc.
 6. When an element has no accessible name and no test id, record it in the flow's Notes and
    raise it with the dev team.
@@ -318,10 +318,10 @@ retry, a fallback, an empty grid, a 429). `error`: the failure with details. `de
 high-volume detail (each poll, raw locators, payloads).
 
 **Secrets.** Put values in fields, never in message text: fields are redacted by key
-(`redactKeys` in `packages/framework/logger.config.ts`). NEVER log credentials, OTP codes, a raw
+(`redactKeys` in `frameworks/web-automation/logger.config.ts`). NEVER log credentials, OTP codes, a raw
 API response body or a whole object: log an allowlisted set of fields. A secret going into a
 field `this.ui.fill` does not recognise as secret goes through `fillSecret(locator, value)`
-(`@void-ts/framework/core/runtime/PlaywrightHelper`), with a comment saying why; NEVER a raw
+(`@void-ts/web-automation/core/runtime/PlaywrightHelper`), with a comment saying why; NEVER a raw
 `locator.fill()`.
 
 **Long lines.** INFO lines over 500 characters (`infoLogsCharLimit`) are cut on the console.
@@ -425,7 +425,7 @@ Run after the last code change and after every merge from main. Fix what fails b
 3. **Docs resolve.** Every relative link in a doc you wrote or moved points at an existing file
    (`npm run test:unit` checks every app's `docs/` and `templates/app/docs/`). Screen links are
    `screens/<screen>/page.md`.
-4. **READMEs are complete** (`packages/framework/tests/unit/readmes.spec.ts`, in
+4. **READMEs are complete** (`frameworks/web-automation/tests/unit/readmes.spec.ts`, in
    `npm run test:unit`). A new package, framework folder, `core/` folder or app has a
    `README.md` (what it is for, a table of what it contains, its MUST/NEVER rules). Every file
    this PR adds, removes or renames is reflected in the README that lists it.
@@ -439,7 +439,7 @@ Run after the last code change and after every merge from main. Fix what fails b
    against `git diff origin/main --stat`: test counts (`auth.setup` is not a test), the fixme
    list, env keys, shared-data changes, the env of each run.
 8. **Framework changes meet the engineering rules** (`references/engineering-rules.md`, "Every
-   change") when the PR touches `packages/framework/`.
+   change") when the PR touches `frameworks/web-automation/`.
 
 Report the eight answers to the engineer before the PR goes up.
 
@@ -465,7 +465,7 @@ every app:
   another.
 - **A super-admin is not a substitute persona.** Use it only for criteria about admin behaviour.
 - **No real customer data.** Test data comes from
-  `@void-ts/framework/utils/generators/fakerUtils`; email goes to a catch-all test inbox.
+  `@void-ts/web-automation/utils/generators/fakerUtils`; email goes to a catch-all test inbox.
 
 ### saucedemo
 
@@ -490,7 +490,7 @@ and in CI's `ENV_FILE` secret.
 | `references/nav-map-template.md` | when creating the map, adding a flow or screen, or marking one verified |
 | `references/pre-pr-self-review.md` | at step 10 |
 | `references/engineering-rules.md` | before any framework change, and at step 10 |
-| `references/framework-architecture.md` | before adding a file under `packages/framework/` |
+| `references/framework-architecture.md` | before adding a file under `frameworks/web-automation/` |
 | `references/playwright-capabilities.md` | when someone asks to change how runs behave |
 | `references/acceptance-criteria-template.md` | when a ticket's AC is too thin |
 | `docs/coverage-records.md` | before writing a coverage record |

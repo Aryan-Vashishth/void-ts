@@ -85,7 +85,7 @@ npm run auth:adhoc -w apps/<app>          # codegen with --save-storage=adhoc
 ```
 Records clicks into code as you go. `--save-storage` is how a QA engineer logs in with their
 own account without a password entering a chat or a file. `void codegen`
-(`packages/framework/scripts/codegen.mjs`) opens the app's `BASE_URL` from
+(`frameworks/web-automation/scripts/codegen.mjs`) opens the app's `BASE_URL` from
 `env/.env.<TEST_ENV>` and resolves a bare `--save-storage`/`--load-storage` slot name to
 `apps/<app>/playwright/.auth/<TEST_ENV>/<slot>.json`.
 
@@ -102,7 +102,7 @@ own account without a password entering a chat or a file. `void codegen`
   data, expect false failures. Leave off until a specific need appears.
 - **Aria snapshots** **[available]**: snapshot the accessibility tree instead of pixels.
   More stable than screenshot diffing. Locator discovery and `saveAriaSnapshot`
-  (`packages/framework/utils/helpers/ariaSnapshot.ts`) read one region's tree with it.
+  (`frameworks/web-automation/utils/helpers/ariaSnapshot.ts`) read one region's tree with it.
 - **API testing** **[on]**: the API layer (`tests/api/`) runs with the `request` fixture only:
   an HTTP client with the project's `baseURL` and the persona's session. No browser.
 
@@ -151,13 +151,13 @@ own account without a password entering a chat or a file. `void codegen`
 
 Built-in reporters: `list`, `line`, `dot`, `html`, `json`, `junit`, `blob`, `github`.
 Multiple can run at once. A new one goes in the `reporter` list of
-`packages/framework/config/defineAppConfig.ts`, **before** the run recorder, NEVER with
+`frameworks/web-automation/config/defineAppConfig.ts`, **before** the run recorder, NEVER with
 `--reporter` on the command line (that replaces the config's reporters and drops the run
 record).
 
 - **html** **[on]**: the report QA reads, with traces and screenshots embedded.
   `npm run report -w apps/<app>` serves it on localhost.
-- **run recorder** **[on]**: `packages/framework/scripts/run-recorder.mjs` writes
+- **run recorder** **[on]**: `frameworks/web-automation/scripts/run-recorder.mjs` writes
   `apps/<app>/docs/runs/<stamp>.json` after every real run and archives failed or flaky
   artifacts.
 - **junit**: XML for CI test-result integrations.
@@ -180,4 +180,4 @@ profiles via `QA_PROFILE`. The skill defaults to `standard` and mentions the oth
 
 `watch` uses UI Mode rather than a headed browser because a headed run is too fast to
 learn from. For a visible window: `npm run test:headed -w apps/<app>`, which adds `slowMo`.
-Profiles are defined in `packages/framework/config/defineAppConfig.ts` (`RUN_PROFILES`).
+Profiles are defined in `frameworks/web-automation/config/defineAppConfig.ts` (`RUN_PROFILES`).

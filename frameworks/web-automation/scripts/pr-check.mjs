@@ -7,7 +7,7 @@
  * and environment hosts or URLs hard-coded in code.
  *
  * The repository holds one folder per application under test (apps/<app>/, each with an
- * app.config.cjs) and the framework they share (packages/framework/). Every check runs per app,
+ * app.config.cjs) and the framework they share (frameworks/web-automation/). Every check runs per app,
  * against that app's env files, run records, coverage records, nav map and specs, and names the
  * app in its findings (`[nav map: shop]`). The app skeleton in templates/app is never run, so it
  * is only held to env-key consistency, the one thing a new app copies from it verbatim.
@@ -38,7 +38,7 @@ const REPO_ROOT = AppContext.repoRoot(path.dirname(fileURLToPath(import.meta.url
 // Where things live, repo-relative (git paths use forward slashes on every OS).
 const APPS_DIR = 'apps';
 const TEMPLATE_DIR = 'templates/app';
-const FRAMEWORK_DIR = 'packages/framework';
+const FRAMEWORK_DIR = 'frameworks/web-automation';
 // Repository-level files every app's runs depend on (the workspace install and TypeScript setup).
 const ROOT_CONFIG_PATHS = ['package.json', 'package-lock.json', 'tsconfig.json'];
 // Everything whose uncommitted state would make this check read something other than what's pushed.
@@ -290,7 +290,7 @@ function areaOf(file) {
 const isFrameworkCodeRunByApps = (file) =>
   file.startsWith(`${FRAMEWORK_DIR}/`) && CODE_FILE.test(file) && !FRAMEWORK_NOT_RUN_BY_APPS.includes(areaOf(file));
 
-// Specs import the framework by package name (@void-ts/framework/fixtures/ui); the package has no
+// Specs import the framework by package name (@void-ts/web-automation/fixtures/ui); the package has no
 // exports map, so a subpath is the file under its folder.
 const FRAMEWORK_PACKAGE = (() => {
   try {

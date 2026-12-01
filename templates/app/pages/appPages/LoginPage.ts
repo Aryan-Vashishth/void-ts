@@ -1,12 +1,12 @@
 import type { Locator, Page } from '@playwright/test';
-import type { LoginForm } from '@void-ts/framework/auth/LoginForm';
-import { BasePage } from '@void-ts/framework/pages/BasePage';
-import { fillSecret } from '@void-ts/framework/core/runtime/PlaywrightHelper';
+import type { LoginForm } from '@void-ts/web-automation/auth/LoginForm';
+import { BasePage } from '@void-ts/web-automation/pages/BasePage';
+import { fillSecret } from '@void-ts/web-automation/core/runtime/PlaywrightHelper';
 
 /**
  * The app's sign-in screen, and its optional one-time-code screen. ADAPT THIS FILE to your app:
  * the defaults below match most username/password forms by accessible name, but check them
- * with `npm run codegen` or saveAriaSnapshot (@void-ts/framework/utils/helpers/ariaSnapshot) and
+ * with `npm run codegen` or saveAriaSnapshot (@void-ts/web-automation/utils/helpers/ariaSnapshot) and
  * record the result as `#### flow: login` in docs/nav-map/_auth.md. The framework's login flow
  * (session saving, OTP) drives it through the LoginForm interface.
  *

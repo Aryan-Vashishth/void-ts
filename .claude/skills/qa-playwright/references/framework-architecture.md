@@ -1,7 +1,7 @@
 # Framework architecture map
 
 Where things live and which way dependencies point. Read before adding a file under
-`packages/framework/`. Details per area: `ARCHITECTURE.md` (open only the section you need);
+`frameworks/web-automation/`. Details per area: `ARCHITECTURE.md` (open only the section you need);
 decisions: `docs/decisions/`; the element API: `docs/element-api.md`.
 
 ## Layers
@@ -15,7 +15,7 @@ apps/<app>/tests/api/            test, expect from apps/<app>/fixtures/api.ts  (
    +-- page objects ---> apps/<app>/pages/appPages/*.ts extends BasePage (this.ui)
    +-- flows, clients -> apps/<app>/helpers/
                                   |
-packages/framework/               v
+frameworks/web-automation/               v
   config/     defineAppConfig (one app's Playwright config), TestLayer (ui, api, manuals)
   fixtures/   ui.ts (uiTest: page, app), api.ts (apiTest: request), envData.ts (requireEnv)
   auth/       LoginForm, defineAuthSetup, login, otp/otpFetcher
@@ -41,7 +41,7 @@ packages/framework/               v
   bin/void.cjs  the `void` CLI
 ```
 
-Dependency rules are tested in `packages/framework/tests/unit/architecture.spec.ts`
+Dependency rules are tested in `frameworks/web-automation/tests/unit/architecture.spec.ts`
 (`engineering-rules.md`, "Boundaries").
 
 ## How a step runs

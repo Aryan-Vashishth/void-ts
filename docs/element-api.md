@@ -15,8 +15,8 @@ All commands below run from the repository root with `-w apps/<app>`.
 ## 1. Declare a page
 
 ```ts
-import { clickable, listable, readOnly, typeable } from '@void-ts/framework/core/elements/capabilities';
-import { definePage } from '@void-ts/framework/core/elements/definePage';
+import { clickable, listable, readOnly, typeable } from '@void-ts/web-automation/core/elements/capabilities';
+import { definePage } from '@void-ts/web-automation/core/elements/definePage';
 
 export const LoginPage = definePage('LoginPage', {
   LoginForm: {
@@ -51,10 +51,10 @@ export const LoginPage = definePage('LoginPage', {
 
 The compiler enforces the capability: `ERROR_BANNER.click()` on a read-only element, `.type()`
 on a button, or `OPEN_ROW.click()` before `.with(id)` do not compile.
-`packages/framework/tests/types/element-api.typecheck.ts` pins these rules; `npm run typecheck`
+`frameworks/web-automation/tests/types/element-api.typecheck.ts` pins these rules; `npm run typecheck`
 checks them.
 
-Each action and query is a class in `packages/framework/core/actions/` (`ClickAction`,
+Each action and query is a class in `frameworks/web-automation/core/actions/` (`ClickAction`,
 `TypeAction`, `SetCheckedAction`, `TextQuery`, ...) that performs or reads itself. A capability
 method only constructs one (decisions 0004, 0005).
 
@@ -80,7 +80,7 @@ Legacy.THING.TEXT=//div[@id='legacy']
 
 - Strategies: `role=`, `label=`, `placeholder=`, `text=`, `testid=`, XPath (`//`, `xpath=`),
   CSS (`css=`, and any value no other strategy claims). Syntax:
-  `packages/framework/core/locators/strategy.ts`.
+  `frameworks/web-automation/core/locators/strategy.ts`.
 - `" >> "` scopes each step inside the previous one. In text, `"quoted"` is exact, `/regex/i` is
   a regex, bare text is a case-insensitive substring.
 - An unknown `word=` prefix (`testId=`, `lable=`) throws `LocatorSyntaxError`, so `--check`
@@ -91,7 +91,7 @@ Legacy.THING.TEXT=//div[@id='legacy']
 
 ## 3. Fill values from the live page (discovery)
 
-`packages/framework/core/locators/discover.ts` reads a region's ARIA snapshot and writes only
+`frameworks/web-automation/core/locators/discover.ts` reads a region's ARIA snapshot and writes only
 values it verified unique on the live page. NEVER hand-write a value discovery can produce.
 
 | Situation | Command |
@@ -102,7 +102,7 @@ values it verified unique on the live page. NEVER hand-write a value discovery c
 
 CLI options: `--persona <persona>` (open with that saved session), `--region "<locator>"` (read
 only that part), `--headed`, `--force` (let `--scaffold` overwrite). `discoverLocators` is
-imported from `@void-ts/framework/core/locators/discover`.
+imported from `@void-ts/web-automation/core/locators/discover`.
 
 - **fill** writes a value only when the best match is unique and unambiguous. Set values are
   never touched.
@@ -120,7 +120,7 @@ imported from `@void-ts/framework/core/locators/discover`.
 ## 4. Use it in a spec
 
 ```ts
-import { flow, navigateTo } from '@void-ts/framework/core/actions';
+import { flow, navigateTo } from '@void-ts/web-automation/core/actions';
 import { test, expect } from '../../fixtures/ui';
 import { LoginPage } from '../../pages/elements/auth/LoginPage';
 
@@ -146,7 +146,7 @@ In a manuals-layer spec (`apps/<app>/tests/manuals/`), bring the screen to the s
 documenting, then:
 
 ```ts
-import { ScreenManual } from '@void-ts/framework/utils/manual/ScreenManual';
+import { ScreenManual } from '@void-ts/web-automation/utils/manual/ScreenManual';
 
 await new ScreenManual(app).capture(LoginPage, { screen: 'sign-in', title: 'Sign in' });
 ```

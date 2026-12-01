@@ -1,6 +1,6 @@
 # 0016. One package per application under test
 
-**Status:** Accepted (2026-12-01). Supersedes the repository-root paths in 0010 (offline unit
+**Status:** Accepted (2026-12-01). Framework location and name superseded by 0021. Supersedes the repository-root paths in 0010 (offline unit
 tests now run from the framework package) and 0014 (the nav map now lives inside each app).
 
 ## Context

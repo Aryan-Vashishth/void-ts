@@ -56,7 +56,7 @@ that uses it, in every app for a framework file.
 2. A handful of specs: run them through their app's npm scripts and cite the records.
 3. Many specs, or ones you cannot run: choose one and say which in the PR.
    - Move the shared change to its own PR from main, with its own runs. Required for
-     `BasePage`, `LoginPage`, any `fixtures/` file and anything under `packages/framework/`.
+     `BasePage`, `LoginPage`, any `fixtures/` file and anything under `frameworks/web-automation/`.
    - Keep existing callers on the old behaviour: an option only your code path sets, defaulting
      to what main does today.
 4. `npm run typecheck` shows the code compiles. It is not a run.

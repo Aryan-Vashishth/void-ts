@@ -2,7 +2,7 @@
  * Scrubs secret values out of an app's run artifacts before CI uploads them: traces and error
  * contexts record the literal value of every fill(), sign-in passwords included.
  *
- *   node packages/framework/scripts/redact-artifacts.mjs apps/<app>
+ *   node frameworks/web-automation/scripts/redact-artifacts.mjs apps/<app>
  *
  * Secrets: every value, in the app's env files (env/.env.* and env/secrets.env) and in this
  * process's environment, whose key looks secret (secretForms.mjs SECRET_NAME), in every form
@@ -69,7 +69,7 @@ class ArtifactRedactor {
 
 const appDir = process.argv[2];
 if (!appDir || !fs.existsSync(path.join(appDir, 'app.config.cjs'))) {
-  process.stderr.write('usage: node packages/framework/scripts/redact-artifacts.mjs apps/<app>\n');
+  process.stderr.write('usage: node frameworks/web-automation/scripts/redact-artifacts.mjs apps/<app>\n');
   process.exit(1);
 }
 new ArtifactRedactor(appDir).run();

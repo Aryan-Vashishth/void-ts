@@ -20,6 +20,6 @@ name under `apps/`. Created from `templates/app/` by `npm run new-app -- <name>`
 
 ## Rules
 
-- This app imports the framework only as `@void-ts/framework/...` and NEVER imports another app.
+- This app imports the framework only as `@void-ts/web-automation/...` and NEVER imports another app.
 - `tests/api/` NEVER imports page objects or `fixtures/ui.ts` and NEVER uses `page`/`app`.
 - Every test run goes through this app's npm scripts (`npm run <script> -w apps/<name>`).

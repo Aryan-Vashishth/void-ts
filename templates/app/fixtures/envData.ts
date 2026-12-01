@@ -1,4 +1,4 @@
-import { requireEnv } from '@void-ts/framework/fixtures/envData';
+import { requireEnv } from '@void-ts/web-automation/fixtures/envData';
 
 /**
  * This app's per-environment test data: one named accessor per key, so specs read as intent.
