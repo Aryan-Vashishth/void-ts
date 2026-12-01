@@ -1,50 +1,51 @@
-# End-to-end suite against one environment, on demand or on a schedule.
+# Two jobs (docs/decisions/0016):
 #
-# Required repository secrets (values from the team's secret store, never committed):
-#   BASE_URL                              the app under test for the chosen TEST_ENV
-#   QA_USER_EMAIL, QA_USER_PASSWORD       the `user` persona
-#   QA_ADMIN_EMAIL, QA_ADMIN_PASSWORD     the `admin` persona
-# Optional:
-#   MAILSAC_API_KEY                       automatic OTP; without it OTP falls back to manual,
-#                                         which cannot work on a runner, so OTP logins fail
+#   framework  every pull request and on demand: typecheck, every app's locator registry, the
+#              framework's unit tests (architecture rules included). Offline: no browser, no
+#              app, no secrets.
+#   e2e        on demand, for ONE app and ONE environment: that app's tests, its own env file,
+#              its own artifacts.
 #
-# Network: GitHub-hosted runners must be able to reach BASE_URL. If the environment restricts
+# Secrets for e2e: a GitHub Environment named `<app>-<test_env>` (e.g. `orders-dev`) holding
+#   ENV_FILE       required. The full contents of apps/<app>/env/.env.<test_env> (BASE_URL,
+#                  persona credentials, per-environment data): written verbatim, so the
+#                  workflow never names an app's keys.
+#   SECRETS_FILE   optional. The contents of apps/<app>/env/secrets.env (e.g. MAILSAC_API_KEY
+#                  for automatic OTP; without it an OTP gate falls back to manual, which cannot
+#                  work on a runner).
+#
+# Network: GitHub-hosted runners must reach the app's BASE_URL. If the environment restricts
 # by IP, point runs-on at a self-hosted runner instead.
 
 name: E2E
 
 on:
+  pull_request:
   workflow_dispatch:
     inputs:
+      app:
+        description: 'App to test: a folder under apps/ (empty runs only the framework checks)'
+        required: false
+        default: ''
       test_env:
-        description: 'TEST_ENV: which env/.env.<name> to write and run against'
+        description: 'TEST_ENV: which apps/<app>/env/.env.<name> to write and run against'
         required: false
         default: 'dev'
       grep:
         description: 'Optional Playwright --grep (e.g. @smoke). Empty runs everything.'
         required: false
         default: ''
-  # Uncomment for a nightly run. A scheduled run is recorded as a full run (QA_FULL_RUN=1).
-  # schedule:
-  #   - cron: '0 2 * * 1-5'
-
-# One run per environment at a time: the personas are shared accounts, and two runs signing
-# them in at once would invalidate each other's sessions.
-concurrency:
-  group: e2e-${{ inputs.test_env || 'dev' }}
-  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  e2e:
-    name: E2E (${{ inputs.test_env || 'dev' }})
+  framework:
+    name: Framework checks
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 15
     env:
       CI: 'true'
-      TEST_ENV: ${{ inputs.test_env || 'dev' }}
       VOID_LOG_ANSI: '0'
     steps:
       - uses: actions/checkout@v4
@@ -53,82 +54,66 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      # Fail fast, before a browser starts: types (including the element API contract in
-      # tests/types/) and a locator registry that matches the page definitions.
       - run: npm run typecheck
-      - run: npm run locators -- --check
-      # Framework unit tests need no browser and no env file (QA_OFFLINE), so they run before
-      # either exists: a framework regression fails here, not halfway through the app suite.
+      - run: npm run locators:check
       - run: npm run test:unit
+
+  e2e:
+    name: E2E (${{ inputs.app }}, ${{ inputs.test_env }})
+    if: github.event_name == 'workflow_dispatch' && inputs.app != ''
+    needs: framework
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    environment: ${{ inputs.app }}-${{ inputs.test_env }}
+    # One run per app and environment at a time: personas are shared accounts, and two runs
+    # signing them in at once would invalidate each other's sessions.
+    concurrency:
+      group: e2e-${{ inputs.app }}-${{ inputs.test_env }}
+      cancel-in-progress: false
+    env:
+      CI: 'true'
+      VOID_LOG_ANSI: '0'
+      APP: ${{ inputs.app }}
+      TEST_ENV: ${{ inputs.test_env }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
       - run: npx playwright install --with-deps chromium
 
       # Values reach the shell through env, never through ${{ }} inside `run:`, which would paste
       # them into the script source.
-      - name: Write env file from secrets
+      - name: Write the app's env files from secrets
         env:
-          BASE_URL: ${{ secrets.BASE_URL }}
-          QA_USER_EMAIL: ${{ secrets.QA_USER_EMAIL }}
-          QA_USER_PASSWORD: ${{ secrets.QA_USER_PASSWORD }}
-          QA_ADMIN_EMAIL: ${{ secrets.QA_ADMIN_EMAIL }}
-          QA_ADMIN_PASSWORD: ${{ secrets.QA_ADMIN_PASSWORD }}
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+          SECRETS_FILE: ${{ secrets.SECRETS_FILE }}
         run: |
-          case "$TEST_ENV" in (*[!A-Za-z0-9_-]*|'') echo "::error::invalid TEST_ENV '$TEST_ENV'"; exit 1;; esac
-          if [ -z "$BASE_URL" ]; then echo "::error::BASE_URL secret is not set"; exit 1; fi
-          {
-            printf 'BASE_URL=%s\n' "$BASE_URL"
-            printf 'QA_USER_EMAIL=%s\n' "$QA_USER_EMAIL"
-            printf 'QA_USER_PASSWORD=%s\n' "$QA_USER_PASSWORD"
-            printf 'QA_ADMIN_EMAIL=%s\n' "$QA_ADMIN_EMAIL"
-            printf 'QA_ADMIN_PASSWORD=%s\n' "$QA_ADMIN_PASSWORD"
-          } > "env/.env.$TEST_ENV"
+          case "$APP" in (*[!a-z0-9-]*|'') echo "::error::invalid app '$APP'"; exit 1;; esac
+          case "$TEST_ENV" in (*[!a-z0-9-]*|'') echo "::error::invalid TEST_ENV '$TEST_ENV'"; exit 1;; esac
+          if [ ! -f "apps/$APP/app.config.cjs" ]; then echo "::error::apps/$APP is not an app"; exit 1; fi
+          if [ -z "$ENV_FILE" ]; then echo "::error::ENV_FILE is not set in environment $APP-$TEST_ENV"; exit 1; fi
+          printf '%s\n' "$ENV_FILE" > "apps/$APP/env/.env.$TEST_ENV"
+          if [ -n "$SECRETS_FILE" ]; then printf '%s\n' "$SECRETS_FILE" > "apps/$APP/env/secrets.env"; fi
 
       - name: Run tests
         env:
-          MAILSAC_API_KEY: ${{ secrets.MAILSAC_API_KEY }}
           QA_FULL_RUN: ${{ github.event_name == 'schedule' && '1' || '' }}
           GREP: ${{ inputs.grep }}
         run: |
-          if [ -n "$GREP" ]; then npm run test:fast -- --grep "$GREP"; else npm run test:fast; fi
+          if [ -n "$GREP" ]; then npm run test:fast -w "apps/$APP" -- --grep "$GREP"; else npm run test:fast -w "apps/$APP"; fi
 
-      # Traces and error contexts record the literal value of every fill(), sign-in passwords
-      # included. Scrub every secret value (named like a secret in this step's env) out of trace
-      # zips and text files before anything uploads. Fails closed: an unreadable zip stops the
-      # uploads below.
       - name: Redact secrets from artifacts
         id: redact
         if: always()
-        env:
-          QA_USER_PASSWORD: ${{ secrets.QA_USER_PASSWORD }}
-          QA_ADMIN_PASSWORD: ${{ secrets.QA_ADMIN_PASSWORD }}
-          MAILSAC_API_KEY: ${{ secrets.MAILSAC_API_KEY }}
-        run: |
-          node --input-type=module -e "
-          import * as fs from 'node:fs';
-          import * as path from 'node:path';
-          import { redactionList, secretEnvValues } from './scripts/secretForms.mjs';
-          import { redactZipTextEntries } from './scripts/zipTraceRedact.mjs';
-          const secrets = redactionList(secretEnvValues());
-          const textFile = /\.(md|txt|json|jsonl|log|html|yml|trace|network|stacks)$/i;
-          const escape = (s) => s.replace(/[.*+?^\${}()|[\]\\\\]/g, '\\\\$&');
-          const walk = (dir) => {
-            if (!fs.existsSync(dir)) return;
-            for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-              const full = path.join(dir, e.name);
-              if (e.isDirectory()) { walk(full); continue; }
-              if (e.name.endsWith('.zip')) { redactZipTextEntries(full, { isTextEntry: (n) => textFile.test(n) || n.startsWith('resources/'), secrets, strict: true }); continue; }
-              if (!textFile.test(e.name)) continue;
-              let t = fs.readFileSync(full, 'utf8');
-              for (const s of secrets) t = t.replace(new RegExp(escape(s), 'g'), '***REDACTED***');
-              fs.writeFileSync(full, t);
-            }
-          };
-          for (const dir of ['playwright-report', 'test-results', 'test-results-archive', 'docs/runs']) walk(dir);
-          "
+        run: node packages/framework/scripts/redact-artifacts.mjs "apps/$APP"
 
       # Unconditional: the credentials must not outlive this job whatever happened above.
       - name: Remove env files
         if: always()
-        run: rm -f "env/.env.$TEST_ENV" env/secrets.env
+        run: rm -f "apps/$APP/env/.env.$TEST_ENV" "apps/$APP/env/secrets.env"
 
       # playwright-report/ is deliberately NOT uploaded: index.html carries the report data as an
       # embedded zip the redaction step cannot rewrite, so it could keep a typed secret. The run
@@ -136,9 +121,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always() && steps.redact.outcome == 'success'
         with:
-          name: run-records-${{ env.TEST_ENV }}
+          name: run-records-${{ inputs.app }}-${{ inputs.test_env }}
           retention-days: 30
           path: |
-            docs/runs/
-            test-results-archive/
+            apps/${{ inputs.app }}/docs/runs/
+            apps/${{ inputs.app }}/test-results-archive/
           if-no-files-found: ignore
