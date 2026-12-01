@@ -7,37 +7,21 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "cross-env QA_PROFILE=standard playwright test",
-    "test:watch": "cross-env QA_PROFILE=watch playwright test --ui",
-    "test:headed": "cross-env QA_PROFILE=watch playwright test --headed",
-    "test:fast": "cross-env QA_PROFILE=fast playwright test",
-    "test:api": "cross-env QA_PROFILE=fast playwright test tests/api",
-    "test:smoke": "cross-env QA_PROFILE=fast playwright test --grep @smoke",
-    "test:unit": "cross-env QA_PROFILE=fast QA_OFFLINE=1 playwright test --project=unit",
-    "test:examples": "cross-env QA_EXAMPLES=1 QA_PROFILE=fast playwright test --project=examples",
-    "manuals": "cross-env QA_MANUALS=1 QA_PROFILE=fast playwright test --grep @manual",
-    "auth": "playwright test --project=setup",
-    "auth:adhoc": "node scripts/codegen.mjs --save-storage=adhoc",
-    "codegen": "node scripts/codegen.mjs",
-    "locators": "tsx scripts/locators.ts",
-    "locators:discover": "tsx scripts/discover.ts",
-    "dashboard": "node scripts/dashboard.mjs",
-    "check": "node scripts/pr-check.mjs",
     "typecheck": "tsc --noEmit",
-    "report": "playwright show-report --port 0",
-    "debug": "playwright test --debug"
+    "test:unit": "npm run test:unit -w @void-ts/framework",
+    "locators:check": "npm run locators --workspaces --if-present -- --check",
+    "check": "void check",
+    "new-app": "void new-app"
   },
   "devDependencies": {
-    "@faker-js/faker": "^10.6.0",
     "@playwright/test": "^1.48.0",
     "@types/node": "^22.0.0",
     "cross-env": "^7.0.3",
-    "dotenv": "^16.4.5",
-    "jszip": "^3.10.2",
     "tsx": "^4.19.2",
     "typescript": "^5.6.0"
   },
-  "dependencies": {
-    "@void.01/advanced-logger": "0.6.0"
-  }
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ]
 }

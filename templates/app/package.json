@@ -1,0 +1,29 @@
+{
+  "name": "@apps/app-template",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Template for an application under test: copied by `npm run new-app <name>`. Not a workspace and never run itself.",
+  "scripts": {
+    "test": "cross-env QA_PROFILE=standard void test",
+    "test:fast": "cross-env QA_PROFILE=fast void test",
+    "test:headed": "cross-env QA_PROFILE=watch void test --headed",
+    "test:watch": "cross-env QA_PROFILE=watch void test --ui",
+    "test:ui": "cross-env QA_PROFILE=fast void test --project \"ui*\"",
+    "test:api": "cross-env QA_PROFILE=fast void test --project \"api*\"",
+    "test:smoke": "cross-env QA_PROFILE=fast void test --grep @smoke",
+    "manuals": "cross-env QA_MANUALS=1 QA_PROFILE=fast void test --project \"manuals*\"",
+    "auth": "void test --project=setup",
+    "auth:adhoc": "void codegen --save-storage=adhoc",
+    "codegen": "void codegen",
+    "locators": "void locators",
+    "locators:discover": "void discover",
+    "commands": "void commands",
+    "dashboard": "void dashboard",
+    "report": "playwright show-report --port 0"
+  },
+  "dependencies": {
+    "@void-ts/framework": "0.1.0",
+    "@playwright/test": "^1.48.0",
+    "@void.01/advanced-logger": "0.6.0"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "@void-ts/framework",
+  "version": "0.1.0",
+  "private": true,
+  "description": "void-ts framework: element API, locator registry, runtime, fixtures, auth, tooling. Apps depend on it; it never depends on an app.",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@void.01/advanced-logger": "0.6.0",
+    "dotenv": "^16.4.5",
+    "jszip": "^3.10.2",
+    "@faker-js/faker": "^10.6.0",
+    "tsx": "^4.19.2"
+  },
+  "bin": {
+    "void": "bin/void.cjs"
+  },
+  "scripts": {
+    "test:unit": "playwright test --config playwright.config.ts"
+  },
+  "peerDependencies": {
+    "@playwright/test": "^1.48.0"
+  }
+}

@@ -19,14 +19,17 @@
     ]
   },
   "include": [
-    "playwright.config.ts",
-    "tests/**/*.ts",
-    "pages/**/*.ts",
-    "fixtures/**/*.ts",
-    "utils/**/*.ts",
-    "scripts/**/*.mjs",
-    "scripts/**/*.cjs",
-    "core/**/*.ts",
-    "scripts/**/*.ts"
+    "packages/**/*.ts",
+    "packages/**/*.cjs",
+    "packages/**/*.mjs",
+    "apps/**/*.ts",
+    "apps/**/*.cjs",
+    "templates/**/*.ts",
+    "templates/**/*.cjs"
+  ],
+  "exclude": [
+    "**/node_modules",
+    "**/test-results",
+    "**/playwright-report"
   ]
 }

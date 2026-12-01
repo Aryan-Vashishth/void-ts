@@ -1,0 +1,4 @@
+# Kept out of ripgrep-based searches (Claude Code's Grep and Glob, plain `rg`) so a broad
+# search doesn't pull hundreds of run records into context. Git still tracks them. To search
+# them on purpose: rg --no-ignore <pattern> docs/runs
+*.json

@@ -1,20 +1,27 @@
+# Every app (apps/<app>/) and the framework keep their own generated and secret files; the
+# patterns match at any depth.
+
+# Credentials and per-environment values (each app's env/; templates are *.example, committed)
 .env
-env/.env.*
-env/secrets.env
-env/secrets.env.bak-*
-playwright/.auth/
-playwright-report/
-test-results/
-test-results-archive/
-node_modules/
-.DS_Store
-docs/dashboard/index.html
+**/env/.env.*
+**/env/secrets.env
+**/env/secrets.env.bak-*
+
+# Saved sessions, reports, results
+**/playwright/.auth/
+**/playwright-report/
+**/test-results/
+**/test-results-archive/
+**/docs/dashboard/index.html
 
 # advanced-logger output
-logs/
+**/logs/
 
 # run-recorder checkpoints of runs still going (or killed before they finished)
-.run-in-progress/
+**/.run-in-progress/
 
 # locator discovery reports from the CLI (inside tests they go to test-results/)
-.locator-discovery/
+**/.locator-discovery/
+
+node_modules/
+.DS_Store
