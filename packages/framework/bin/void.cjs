@@ -84,7 +84,7 @@ const COMMANDS = [
   new Command('commands', 'commands.ts', 'verify and record per-test run commands'),
   new Command('dashboard', 'dashboard.mjs', "build the app's QA dashboard"),
   new Command('check', 'pr-check.mjs', 'pre-PR check for every app'),
-  new Command('new-app', 'new-app.mjs', 'scaffold apps/<name> from templates/app'),
+  new Command('new-app', 'new-app.ts', 'scaffold apps/<name> from templates/app'),
 ];
 
 function usage() {

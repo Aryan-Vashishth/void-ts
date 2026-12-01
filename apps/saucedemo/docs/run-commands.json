@@ -1,0 +1,90 @@
+{
+  "app": "saucedemo",
+  "records": [
+    {
+      "scope": "spec",
+      "file": "tests/manuals/screens.spec.ts",
+      "titlePath": [],
+      "project": "",
+      "command": "npm run manuals -w apps/saucedemo -- tests/manuals/screens.spec.ts --retries=0",
+      "seconds": 20.6,
+      "verified": "2026-12-01",
+      "environment": "dev"
+    },
+    {
+      "scope": "test",
+      "file": "tests/manuals/screens.spec.ts",
+      "titlePath": [
+        "Screen manuals",
+        "product list"
+      ],
+      "project": "manuals",
+      "command": "npm run manuals -w apps/saucedemo -- tests/manuals/screens.spec.ts:33 --project=manuals --retries=0",
+      "seconds": 15.5,
+      "verified": "2026-12-01",
+      "environment": "dev"
+    },
+    {
+      "scope": "test",
+      "file": "tests/manuals/screens.spec.ts",
+      "titlePath": [
+        "Screen manuals",
+        "sign-in screen"
+      ],
+      "project": "manuals",
+      "command": "npm run manuals -w apps/saucedemo -- tests/manuals/screens.spec.ts:18 --project=manuals --retries=0",
+      "seconds": 17.9,
+      "verified": "2026-12-01",
+      "environment": "dev"
+    },
+    {
+      "scope": "spec",
+      "file": "tests/ui/shop.spec.ts",
+      "titlePath": [],
+      "project": "",
+      "command": "npm run test:fast -w apps/saucedemo -- tests/ui/shop.spec.ts --retries=0",
+      "seconds": 33.5,
+      "verified": "2026-12-01",
+      "environment": "dev"
+    },
+    {
+      "scope": "test",
+      "file": "tests/ui/shop.spec.ts",
+      "titlePath": [
+        "Shop",
+        "a signed-in user can add a product and sort the list"
+      ],
+      "project": "ui",
+      "command": "npm run test:fast -w apps/saucedemo -- tests/ui/shop.spec.ts:29 --project=ui --retries=0",
+      "seconds": 18.7,
+      "verified": "2026-12-01",
+      "environment": "dev"
+    },
+    {
+      "scope": "test",
+      "file": "tests/ui/shop.spec.ts",
+      "titlePath": [
+        "Shop",
+        "an empty sign-in shows the username error, which can be dismissed"
+      ],
+      "project": "ui",
+      "command": "npm run test:fast -w apps/saucedemo -- tests/ui/shop.spec.ts:19 --project=ui --retries=0",
+      "seconds": 21.4,
+      "verified": "2026-12-01",
+      "environment": "dev"
+    },
+    {
+      "scope": "test",
+      "file": "tests/ui/shop.spec.ts",
+      "titlePath": [
+        "Shop",
+        "the side menu (a two-role dropdown) logs the user out"
+      ],
+      "project": "ui",
+      "command": "npm run test:fast -w apps/saucedemo -- tests/ui/shop.spec.ts:48 --project=ui --retries=0",
+      "seconds": 15.9,
+      "verified": "2026-12-01",
+      "environment": "dev"
+    }
+  ]
+}
