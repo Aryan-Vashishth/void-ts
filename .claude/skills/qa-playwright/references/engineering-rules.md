@@ -135,3 +135,7 @@ Enforced by `tests/unit/architecture.spec.ts`:
    its index row, in the same change.
 5. `ARCHITECTURE.md`, the `qa-playwright` skill (this file and `framework-architecture.md`
    included) are updated in the same change when it alters layout, layers or rules.
+6. A change that alters how the platform is used (a command, a layout, a rule, a fixed bug a
+   user could hit) MUST add one line to `CHANGELOG.md` under `## [Unreleased]`, in the right
+   group (Added, Changed, Fixed, Removed), naming its decision record when it has one. Test-only
+   and internal refactors that change nothing for a user add no line.

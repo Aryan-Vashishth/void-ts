@@ -20,5 +20,6 @@
   "workspaces": [
     "frameworks/*",
     "apps/*"
-  ]
+  ],
+  "license": "MIT"
 }
