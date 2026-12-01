@@ -1,6 +1,6 @@
 # Changelog
 
-Every notable change to void-ts. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
+Every notable change to VOID-ts. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow [Semantic Versioning](https://semver.org/). The version is the root
 `package.json` `version`; the framework package carries the same one.
 

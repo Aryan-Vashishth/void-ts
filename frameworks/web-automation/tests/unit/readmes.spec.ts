@@ -48,7 +48,7 @@ test.describe('README badges', () => {
   test('the version badge shows the version in package.json', () => {
     const version = JSON.parse(fs.readFileSync(path.join(REPO, 'package.json'), 'utf8')).version as string;
     // shields.io static badge: a "-" in the label or message is written "--".
-    expect(readme).toContain(`https://img.shields.io/badge/void--ts-v${version.replace(/-/g, '--')}-`);
+    expect(readme).toContain(`https://img.shields.io/badge/VOID--ts-v${version.replace(/-/g, '--')}-`);
   });
 
   test('every CI status badge shows main, for a workflow in this repository that runs on push to main', () => {

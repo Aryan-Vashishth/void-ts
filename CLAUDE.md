@@ -1,4 +1,4 @@
-# void-ts
+# VOID-ts
 
 Playwright end-to-end platform driven by Claude Code. npm workspaces: one framework package
 (`frameworks/web-automation/`, `@void-ts/web-automation`) and one package per application under test
